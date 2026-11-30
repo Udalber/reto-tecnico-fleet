@@ -1,0 +1,32 @@
+# SPEC-60-03 — CI mínimo mobile (lint/typecheck).
+name: mobile-ci
+
+on:
+  push:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+
+defaults:
+  run:
+    working-directory: apps/mobile
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - name: Install
+        # package-lock.json versionado para CI reproducible
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck

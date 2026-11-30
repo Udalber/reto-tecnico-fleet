@@ -1,0 +1,20 @@
+[project]
+name = "fleet-api"
+version = "0.2.0"
+description = "FastAPI lectura operativa + agente LangChain/Gemini — PRD-40"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0,<0.120.0",
+  "uvicorn[standard]>=0.32.0,<0.35.0",
+  "cassandra-driver>=3.29.0,<4.0.0",
+  "pydantic>=2.9.0,<3.0.0",
+  "langchain-core>=1.0.0,<2.0.0",
+  "langchain-google-genai>=4.0.0,<5.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]

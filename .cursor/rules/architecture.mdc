@@ -1,0 +1,16 @@
+---
+description: Límites Clean Architecture del monorepo de flotas/buses
+globs:
+  - apps/**/*
+  - packages/**/*
+alwaysApply: false
+---
+
+# Arquitectura
+
+- Leer siempre `.cursor/decisiones/DEC-001-arquitectura-stack-runtime.html`.
+- Escritura telemetría: **Go** (`apps/go-ingest` + `apps/workers`). Lectura/agente: **FastAPI**.
+- React/RN no hablan con Cassandra, Postgres ni Kafka.
+- Dos topics Kafka: HOT → Cassandra; ANALYTICS → Postgres (≈Druid).
+- Cassandra: última ubicación por `bus_id` para mapa + LangChain tools.
+- Dominio sin frameworks de infra; Compose local-first.

@@ -1,0 +1,13 @@
+---
+description: Uso seguro de MCP en el monorepo — bordes DEC-001
+alwaysApply: true
+---
+
+# MCP usage
+
+- **Browser** (IDE/user): demo UI React/Metabase; no loguear secretos en la página.
+- **Docker**: logs/health Compose; no `prune` destructivo (hooks de shell también aplican).
+- **Postgres MCP**: solo **diagnóstico/lectura** del path analítico. Prohibido usarlo para escribir telemetría o saltar Worker B.
+- **GitHub MCP**: PRs/Actions en fase entrega; token solo por env (`GITHUB_PERSONAL_ACCESS_TOKEN`), nunca en repo.
+- **Context7**: docs de librerías; no sustituye DEC-001.
+- Escritura de buses: sigue siendo **Go ingest → Kafka → workers**. MCP no es borde de escritura.

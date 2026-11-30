@@ -1,0 +1,18 @@
+---
+description: Agente LangChain — tools solo lectura Cassandra, fuera del SSE del mapa
+globs:
+  - apps/api/**/agent*/**/*
+  - apps/api/**/tools*/**/*
+  - apps/api/**/langchain*/**/*
+  - apps/api/**/*agent*
+alwaysApply: false
+---
+
+# LangChain tools
+
+- Tools = **lectura** Cassandra (estado / última ubicación / filtros por `bus_id` o zona).
+- Prohibido: writes, producir a Kafka, consultar Postgres/Metabase, HTTP a Go ingest.
+- Agente bajo demanda (chat), **no** en cada tick del stream del mapa.
+- Respuestas grounded en datos de tools; no inventar `bus_id` inexistentes.
+- Sin side effects (mutaciones, alertas persistidas) salvo spec explícita.
+- I/O en tools compatible con async del API; no bloquear el event loop a lo bruto.

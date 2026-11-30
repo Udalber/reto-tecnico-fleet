@@ -1,0 +1,14 @@
+---
+description: Higiene de seguridad — evitar eval, XSS, secrets e inyecciones en código generado
+alwaysApply: true
+---
+
+# Safe codegen (agentes)
+
+- **JS/TS/React/RN:** prohibido `eval`, `new Function`, `document.write` con input externo. Evitar `dangerouslySetInnerHTML` salvo sanitización explícita y justificada.
+- **Python:** prohibido `eval`/`exec` sobre input de usuario o del LLM. Parametrizar CQL/SQL; nada de f-strings con input crudo en queries.
+- **Go:** no armar queries/comandos con concat de input; contexts y timeouts en I/O de red.
+- **Secrets:** nunca hardcodear API keys, tokens, passwords. Solo env + `.env.example` sin valores reales.
+- **Shell:** no interpolar input de usuario en comandos; preferir APIs tipadas.
+- **Deps:** no añadir paquetes desconocidos “por comodidad” sin justificación; pin/versions razonables.
+- Si una sugerencia viola esto: rechazar, corregir y anotar en `docs/auditoria-ia/`.

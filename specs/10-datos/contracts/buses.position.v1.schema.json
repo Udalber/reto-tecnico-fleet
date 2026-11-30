@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reto.local/contracts/buses.position.v1.schema.json",
+  "title": "buses.position.v1",
+  "description": "Item de posición para snapshot REST o evento SSE FastAPI → React",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bus_id", "lat", "lon", "updated_at", "motion_status"],
+  "properties": {
+    "bus_id": { "type": "string" },
+    "lat": { "type": "number" },
+    "lon": { "type": "number" },
+    "speed_kmh": { "type": ["number", "null"] },
+    "heading_deg": { "type": ["number", "null"] },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "motion_status": {
+      "type": "string",
+      "enum": ["moving", "stopped", "unknown"]
+    },
+    "stopped_since": { "type": ["string", "null"], "format": "date-time" },
+    "route_id": { "type": ["string", "null"] }
+  }
+}

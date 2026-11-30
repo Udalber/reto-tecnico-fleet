@@ -1,0 +1,19 @@
+---
+description: Gate de calidad / code review que el agente debe aplicar al implementar o revisar
+alwaysApply: false
+---
+
+# Code review gate
+
+Antes de dar por cerrado un cambio (implementación o review), verificar:
+
+1. **Bordes:** ¿escritura solo Go? ¿lectura/agente solo FastAPI? ¿UI sin infra directa?
+2. **Spec/PRD:** ¿cumple DoD de la spec y el ítem de bitácora? ¿scope creep?
+3. **Datos:** ¿idempotencia / dedup donde aplica? ¿última pos por `bus_id` intacta?
+4. **Seguridad:** ¿sin eval/secrets/inyección? (ver `safe-codegen`)
+5. **Errores:** ¿fallos visibles (logs/métricas), sin swallow?
+6. **Tests o verificación:** ¿comando de prueba indicado o test mínimo del happy path?
+7. **DX:** ¿nombres claros, archivos en carpetas correctas, sin god-files nuevos?
+8. **Auditoría IA:** si se corrigió un mal approach de la IA → nota en `docs/auditoria-ia/`.
+
+Salida de review: lista **PASS / FAIL** por punto + archivos tocados. No marcar done si hay FAIL en 1–5.

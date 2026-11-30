@@ -1,0 +1,13 @@
+---
+description: Spec-Driven Development — no implementar sin PRD/spec/bitácora
+alwaysApply: true
+---
+
+# Workflow SDD
+
+1. Trabajo tomable solo desde `.cursor/decisiones/BITACORA.html` (pending → doing).
+2. Leer el `PRD/` enlazado, la spec en `specs/<prd>/` y **DEC-001** antes de codear.
+3. No inventar scope fuera de PRD-00. Si hay ambigüedad: DEC HTML + LOG.
+4. Agente LangChain es capacidad de `PRD/40`, no producto aparte.
+5. Postgres+Metabase simula Druid; no levantar Druid/MSK para k6.
+6. Decisiones de proceso: HTML en `.cursor/decisiones/` (capa humana).

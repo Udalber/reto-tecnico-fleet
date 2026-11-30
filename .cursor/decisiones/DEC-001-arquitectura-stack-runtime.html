@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-001 — Arquitectura, stack y runtime</title>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "dark",
+      securityLevel: "loose",
+      flowchart: { curve: "basis" }
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --border: #2a3a4f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 980px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.75rem; }
+    h3 { font-size: 0.98rem; color: var(--muted); margin-top: 1.2rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f; margin-bottom: 0.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); }
+    .diagram {
+      background: #121a26; border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem; margin: 0.75rem 0 1.25rem; overflow-x: auto;
+    }
+    pre.ascii {
+      background: #0d1118; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.9rem 1rem; font-size: 0.78rem; overflow-x: auto; line-height: 1.35;
+    }
+    ul { padding-left: 1.2rem; }
+    a { color: var(--accent); }
+    code { background: #121a26; padding: 0.1rem 0.35rem; border-radius: 4px; }
+    nav a { margin-right: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./LOG-DECISIONES.html">Log</a>
+    </nav>
+    <p class="tag">DEC-001 · Aceptada</p>
+    <h1>Arquitectura, stack y runtime</h1>
+    <p class="meta">
+      Consolida stack + workers + BI (ex DEC-003) · 2026-11-29 · Fuente de verdad de arquitectura del MVP
+    </p>
+
+    <h2>1. Decisión de stack</h2>
+    <table>
+      <thead><tr><th>Capa</th><th>Tecnología</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr><td>Ingesta (borde escritura)</td><td><strong>Go</strong></td><td>Goroutines, borde de seguridad, produce a Kafka (2 topics)</td></tr>
+        <tr><td>Workers</td><td><strong>Go</strong></td><td>Consumen cada topic; mismo lenguaje que el hot path de escritura</td></tr>
+        <tr><td>API lectura + agente</td><td><strong>FastAPI (Python)</strong></td><td>Confianza en ecosistema Python; LangChain; SSE/WS hacia React</td></tr>
+        <tr><td>Portal</td><td>React</td><td>Mapa RT, rutas, chat agente</td></tr>
+        <tr><td>Móvil</td><td>React Native</td><td>Ping ubicación ~3s (+ offline-first); resto de features fuera de flujo</td></tr>
+        <tr><td>Bus</td><td>Kafka (2 topics)</td><td>Fan-out desacoplado HOT / analítico</td></tr>
+        <tr><td>HOT store</td><td>Cassandra</td><td>Estado + última ubicación por <code>bus_id</code> + serie corta; tools del agente</td></tr>
+        <tr><td>Analítico (simula Druid)</td><td>Postgres + Metabase</td><td>Carga local / costo; mismo patrón que Druid en prod</td></tr>
+        <tr><td>Runtime</td><td>Docker Compose local-first</td><td>Sin MSK/Druid real bajo k6</td></tr>
+        <tr><td>Cloud</td><td>AWS IaC selectivo</td><td>Terraform; deploy real opcional</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2. Arquitectura lógica (C4-lite)</h2>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  subgraph Field
+    RN[React Native<br/>ping ~3s]
+    MC[Monte Carlo<br/>simulador]
+  end
+
+  subgraph EdgeWrite["Escritura — Go"]
+    GO[Go Ingest Gateway<br/>auth / validar / produce]
+  end
+
+  subgraph Bus["Kafka"]
+    T1[(topic.telemetry.hot)]
+    T2[(topic.telemetry.analytics)]
+  end
+
+  subgraph Workers["Workers — Go"]
+    WA[Worker A<br/>cassandra_writer]
+    WB[Worker B<br/>analytics_sink]
+  end
+
+  subgraph Stores
+    C[(Cassandra HOT<br/>última pos por bus_id)]
+    P[(Postgres<br/>simula Druid)]
+  end
+
+  subgraph EdgeRead["Lectura / IA — Python"]
+    API[FastAPI<br/>REST + SSE/WS]
+    AG[LangChain Agent<br/>tools → Cassandra]
+  end
+
+  subgraph UI
+    RE[React Portal<br/>mapa / rutas / chat]
+    BI[Metabase BI]
+  end
+
+  RN --> GO
+  MC --> GO
+  GO --> T1
+  GO --> T2
+  T1 --> WA --> C
+  T2 --> WB --> P
+  C --> API
+  C --> AG
+  API --> RE
+  AG --> RE
+  P --> BI
+      </pre>
+    </div>
+
+    <pre class="ascii">React Native / Monte Carlo
+        │  POST ubicación (~3s)
+        ▼
+   Go Ingest Gateway ──produce──► Kafka topic HOT ──► Worker A ──► Cassandra
+                    └──produce──► Kafka topic ANALYTICS ──► Worker B ──► Postgres → Metabase
+
+   React Portal ◄── SSE/REST/chat ──► FastAPI (+ LangChain) ◄── lee ── Cassandra
+      </pre>
+
+    <h2>3. Separación de responsabilidades</h2>
+    <ul>
+      <li><strong>Go:</strong> único borde de <em>escritura</em> desde campo + workers que materializan stores.</li>
+      <li><strong>FastAPI:</strong> único borde de <em>lectura operativa</em> y agente. React <strong>nunca</strong> habla con Cassandra/Postgres/Kafka.</li>
+      <li><strong>Cassandra:</strong> verdad HOT (mapa + tools agente). Incluye acceso eficiente a <em>última ubicación por bus_id</em>.</li>
+      <li><strong>Postgres+Metabase:</strong> verdad analítica MVP (sustituye Druid por recursos).</li>
+    </ul>
+
+    <h2>4. Diagramas de secuencia</h2>
+
+    <h3>4.1 Ingesta: móvil → Go → Kafka → workers → stores</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant RN as React Native
+  participant GO as Go Ingest
+  participant K as Kafka
+  participant WA as Worker A
+  participant WB as Worker B
+  participant C as Cassandra
+  participant PG as Postgres
+
+  RN->>GO: POST /telemetry (bus_id, lat, lon, ts, idem_key)
+  GO->>GO: Auth + validar + enriquecer
+  par Fan-out
+    GO->>K: Produce topic.telemetry.hot
+    GO->>K: Produce topic.telemetry.analytics
+  end
+  GO-->>RN: 202 Accepted
+
+  K->>WA: Consume HOT
+  WA->>WA: Dedup / idempotencia
+  WA->>C: Upsert última ubicación + append serie
+  K->>WB: Consume ANALYTICS
+  WB->>PG: Insert hecho analítico
+      </pre>
+    </div>
+
+    <h3>4.2 Mapa tiempo real: React → FastAPI → Cassandra (+ push)</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant RE as React
+  participant API as FastAPI
+  participant C as Cassandra
+
+  RE->>API: GET /buses/positions (snapshot)
+  API->>C: Query última ubicación por bus_id
+  C-->>API: rows
+  API-->>RE: JSON posiciones
+
+  RE->>API: GET /stream/positions (SSE)
+  Note over API,C: Poll / invalidación / hub<br/>(MVP: refresh desde Cassandra o evento interno)
+  API-->>RE: event: position {...}
+  RE->>RE: Actualiza mapa
+      </pre>
+    </div>
+
+    <h3>4.3 Agente LangChain: chat → FastAPI → tools → Cassandra</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant RE as React Chat
+  participant API as FastAPI
+  participant LC as LangChain Agent
+  participant C as Cassandra
+
+  RE->>API: POST /agent/query {pregunta}
+  API->>LC: run(pregunta)
+  LC->>C: tool get_bus_state / stopped_in_zone / ...
+  C-->>LC: datos HOT
+  LC-->>API: respuesta grounded
+  API-->>RE: texto (+ citas de bus_id)
+      </pre>
+    </div>
+
+    <h3>4.4 BI (simula Druid)</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant WB as Worker B
+  participant PG as Postgres
+  participant MB as Metabase
+
+  WB->>PG: Insert eventos / agregados livianos
+  MB->>PG: SQL dashboards (históricos, KPIs)
+  Note over MB: No sustituye el mapa RT del portal React
+      </pre>
+    </div>
+
+    <h2>5. Runtime y dinero</h2>
+    <ul>
+      <li>Dev + k6: Compose (Kafka, Cassandra, Postgres, Metabase, Go services, FastAPI, web).</li>
+      <li>Druid real / MSK: fuera del MVP de carga; se explican como destino prod del Worker B / bus.</li>
+      <li>AWS: Terraform selectivo; apagar recursos.</li>
+    </ul>
+
+    <h2>6. Alternativas descartadas</h2>
+    <ul>
+      <li>FastAPI como borde de escritura de telemetría (ahora Go).</li>
+      <li>React → Cassandra/Druid directo.</li>
+      <li>Un solo topic sin fan-out (acopla HOT y BI).</li>
+      <li>ETL dentro del request HTTP.</li>
+      <li>Agente vía RAG documental como fuente principal (tools sobre Cassandra).</li>
+    </ul>
+
+    <p class="meta">PRDs alineados: <code>PRD/00</code> … <code>60</code> · Entorno agéntico: <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a></p>
+  </main>
+</body>
+</html>

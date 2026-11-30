@@ -1,0 +1,18 @@
+---
+description: Semántica de escritura Go — gateway Kafka y workers Cassandra/Postgres
+globs:
+  - apps/go-ingest/**/*
+  - apps/workers/**/*
+alwaysApply: false
+---
+
+# Go write path
+
+- Gateway: auth → validar → produce. **Prohibido** escribir Cassandra/Postgres desde ingest.
+- Produce a **ambos** topics (HOT + ANALYTICS) o documenta fallo parcial; partition key = `bus_id`.
+- Payload según contrato/spec (`bus_id`, lat, lon, ts, idem_key, …). No inventar campos.
+- Worker HOT: dedup → **upsert** última ubicación por `bus_id` en Cassandra (no historial infinito sin spec).
+- Worker ANALYTICS: append/insert en Postgres; **no** tocar Cassandra.
+- Commit/ack de offset **después** de persistir OK; reintentos con backoff; no silenciar errores.
+- Produce no bloqueante; fallos de broker → error controlado, no panic en hot path.
+- Compose local; no inventar MSK/Druid en código de workers.

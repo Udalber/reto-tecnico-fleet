@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-005 — Orquestación de agentes</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --border: #2a3a4f; --chip: #121a26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 1040px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.75rem; }
+    h3 { font-size: 0.98rem; color: var(--muted); margin-top: 1.15rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f; margin-bottom: 0.5rem;
+    }
+    .note {
+      background: var(--chip); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.75rem 1rem; color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 1rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0.65rem 0 1rem; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); }
+    tr:nth-child(even) td { background: rgba(18, 26, 38, 0.35); }
+    code { background: var(--chip); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.86em; }
+    a { color: var(--accent); }
+    nav a { margin-right: 1rem; }
+    pre {
+      background: #0d1118; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.78rem; line-height: 1.4;
+    }
+    .path { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./DEC-003-PRD-specs.html">DEC-003</a>
+      <a href="./DEC-004-configuracion-ambiente.html">DEC-004</a>
+      <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a>
+    </nav>
+
+    <p class="tag">DEC-005 · Aceptada</p>
+    <h1>Orquestación de agentes + plan de olas</h1>
+    <p class="meta">
+      2026-11-30 · Custom agents en <code>.cursor/agents/</code> · Ciclo: implement → review → test → humano.
+      Alineado a docs Cursor (subagents enfocados, verifier independiente, retry acotado).
+    </p>
+    <p class="note">
+      Cursor Agent (chat padre) <strong>orquesta</strong>. Los custom agents <strong>ejecutan un rol</strong>.
+      Skills (<code>ejecutar-spec</code>, <code>code-review</code>, …) son playbooks que los agentes deben seguir.
+      No inventar scope fuera de PRD-00 / bitácora.
+    </p>
+
+    <h2>1. Roster (5 agentes)</h2>
+    <table>
+      <thead>
+        <tr><th>Agente</th><th>Archivo</th><th>Rol</th><th>Write?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>implementer</code></td>
+          <td class="path">implementer.md</td>
+          <td>Implementa <strong>una</strong> SPEC (DoD only)</td>
+          <td>Sí</td>
+        </tr>
+        <tr>
+          <td><code>reviewer</code></td>
+          <td class="path">reviewer.md</td>
+          <td>Code review PASS/FAIL (contexto limpio)</td>
+          <td>No (readonly)</td>
+        </tr>
+        <tr>
+          <td><code>tester</code></td>
+          <td class="path">tester.md</td>
+          <td>Pruebas/smoke con evidencia de comandos</td>
+          <td>Sí (tests/scripts; no features)</td>
+        </tr>
+        <tr>
+          <td><code>architect</code></td>
+          <td class="path">architect.md</td>
+          <td>Ambigüedad → DEC/LOG/spec; no features de negocio</td>
+          <td>Sí (solo docs SDD)</td>
+        </tr>
+        <tr>
+          <td><code>auditor-ia</code></td>
+          <td class="path">auditor-ia.md</td>
+          <td>Documenta refactor forzado anti-IA</td>
+          <td>Sí (<code>docs/auditoria-ia/</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Ciclo de vida por SPEC</h2>
+    <pre>Bitácora: ítem → doing + SPEC concreta
+  │
+  ├─► implementer   (skill ejecutar-spec)
+  │
+  ├─► reviewer       (skill code-review + rule gate)     [readonly]
+  │      │
+  │      ├─ FAIL → implementer (fix) ──► reviewer
+  │      │         máx 2 vueltas review; si sigue FAIL → HUMANO
+  │      │
+  │      └─ PASS → tester
+  │               │
+  │               ├─ FAIL → implementer (fix test) ──► tester
+  │               │         máx 1 vuelta test; si sigue FAIL → HUMANO
+  │               │
+  │               └─ PASS → HUMANO aprueba → bitácora done
+  │
+  └─ (opcional) auditor-ia si hubo mal approach de la IA</pre>
+
+    <h3>Límites (obligatorios)</h3>
+    <table>
+      <thead><tr><th>Loop</th><th>Máximo</th><th>Si se agota</th></tr></thead>
+      <tbody>
+        <tr><td>implementer ↔ reviewer</td><td><strong>2</strong></td><td>Parar; humano decide</td></tr>
+        <tr><td>implementer ↔ tester</td><td><strong>1</strong></td><td>Parar; humano decide</td></tr>
+        <tr><td>Specs en paralelo (mismo checkout)</td><td><strong>1 writer</strong></td><td>Usar worktree si paralelo</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Plan de olas</h2>
+    <table>
+      <thead>
+        <tr><th>Ola</th><th>Trabajo</th><th>Specs / ítem</th><th>Tester mira</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>0</strong></td>
+          <td>Scaffold monorepo + Compose esqueleto</td>
+          <td><code>T-008</code></td>
+          <td><code>docker compose config</code> / up health stubs</td>
+        </tr>
+        <tr>
+          <td><strong>1</strong></td>
+          <td>Datos / stores</td>
+          <td>SPEC-10-01…05 (+ apply CQL/SQL en compose)</td>
+          <td>Cassandra/Postgres up; schemas</td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td>Bus + escritura</td>
+          <td>SPEC-20-* + SPEC-30-*</td>
+          <td>Produce/consume; ingest 202; workers</td>
+        </tr>
+        <tr>
+          <td><strong>3</strong></td>
+          <td>Lectura + agente</td>
+          <td>SPEC-40-*</td>
+          <td>REST/SSE/health; agent si hay LLM key</td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td>Portal</td>
+          <td>SPEC-50-*</td>
+          <td>Browser smoke mapa/list/chat UI</td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td>Campo</td>
+          <td>SPEC-60-* y/o Monte Carlo</td>
+          <td>Ping Go / offline queue</td>
+        </tr>
+        <tr>
+          <td><strong>6</strong></td>
+          <td>Caos + entrega</td>
+          <td>k6, Terraform parcial, video, 2 auditorías</td>
+          <td>k6 script; checklist <code>entrega-reto</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Prompt plantilla (padre / humano)</h2>
+    <pre>Ola N / ítem T-xxx en doing.
+Spec: specs/.../SPEC-xx-yy.md
+1) Delegá a implementer (ejecutar-spec, solo DoD).
+2) Delegá a reviewer (readonly). Si FAIL: implementer fix (cuenta retry).
+3) Si PASS: delegá a tester. Si FAIL: una fix y re-test.
+4) Parar y pedirme GO/NO-GO. No marques bitácora done sin mi OK.
+Leer DEC-001 + DEC-005. No inventar scope.</pre>
+
+    <h2>5. Video (2 min entorno agéntico)</h2>
+    <ul>
+      <li>Mostrar roster en <code>.cursor/agents/</code> + este DEC.</li>
+      <li>Correr un ciclo corto (1 spec): implementer → reviewer → tester.</li>
+      <li>Señalar rules/hooks/MCP y bitácora.</li>
+      <li>Mencionar un caso de <code>auditor-ia</code> si ya existe.</li>
+    </ul>
+
+    <h2>6. Anti-patrones</h2>
+    <ul>
+      <li>Reviewer que reescribe features (deja de ser independiente).</li>
+      <li>Tester sin comando real (“creo que funciona”).</li>
+      <li>Loops sin tope.</li>
+      <li>Varios writers en el mismo working tree.</li>
+      <li>Agentes fantasma no invocados.</li>
+    </ul>
+  </main>
+</body>
+</html>

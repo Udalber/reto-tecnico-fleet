@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reto.local/contracts/telemetry.event.v1.schema.json",
+  "title": "telemetry.event.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bus_id", "ts", "lat", "lon", "idem_key", "source"],
+  "properties": {
+    "bus_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "ts": {
+      "oneOf": [
+        { "type": "string", "format": "date-time" },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "description": "Preferir ISO-8601 UTC string; epoch ms aceptado si se documenta en productor"
+    },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+    "idem_key": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "speed_kmh": { "type": "number", "minimum": 0, "maximum": 200 },
+    "heading_deg": { "type": "number", "minimum": 0, "maximum": 360 },
+    "source": { "type": "string", "enum": ["mobile", "montecarlo", "k6"] },
+    "route_id": { "type": "string", "maxLength": 64 }
+  }
+}

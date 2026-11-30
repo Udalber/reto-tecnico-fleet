@@ -1,0 +1,18 @@
+# k6 smoke summary (SPEC-20-04)
+
+- BASE_URL: http://host.docker.internal:8080
+- VUS: 3
+- DURATION: 30s
+- BUSES: 50
+- THINK_MS: 100
+- http_reqs: 859
+- http_req_duration p95: 5.31 ms
+- k6_ok_requests: 731
+- k6_dup_requests: 88
+- k6_error_requests: 39
+- k6_expected_202_ok: 100.0%
+- k6_expected_4xx_ok: 100.0%
+- thresholds: exit 0 = PASS
+
+Post-check manual (Compose): distinct bus_id en Cassandra ≈ buses válidos;
+telemetry_facts sin filas duplicadas por idem_key.

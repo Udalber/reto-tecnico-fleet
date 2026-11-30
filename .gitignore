@@ -1,0 +1,46 @@
+# Secrets / local env (nunca subir)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+**/secrets/
+
+# Dependencies / build
+node_modules/
+.DS_Store
+Thumbs.db
+.cursor/hooks/logs/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+coverage/
+.idea/
+.vscode/
+*.log
+*.exe
+*.dll
+*.so
+*.test
+apps/go-ingest/bin/
+apps/workers/bin/
+apps/montecarlo/bin/
+apps/mobile/.env
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/web/dist/
+apps/api/.pytest_cache/
+
+# k6 / local artifacts
+infra/k6/results/*.json
+!infra/k6/results/SMOKE-NOTE.md
+
+# OS / editor
+*.swp
+*~

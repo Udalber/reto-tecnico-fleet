@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-006 — Ciclos de agentes (bitácora viva)</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --doing: #c084fc;
+      --border: #2a3a4f; --chip: #121a26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 1040px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.85rem; }
+    h3 { font-size: 1rem; color: var(--muted); margin-top: 1.1rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f; margin-bottom: 0.5rem;
+    }
+    .note {
+      background: var(--chip); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.75rem 1rem; color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 1rem;
+    }
+    .cycle {
+      border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.15rem;
+      margin: 1rem 0; background: #121a26;
+    }
+    .cycle h3 { margin-top: 0; color: var(--text); }
+    table { width: 100%; border-collapse: collapse; margin: 0.55rem 0; font-size: 0.86rem; }
+    th, td { border: 1px solid var(--border); padding: 0.45rem 0.55rem; text-align: left; vertical-align: top; }
+    th { background: #0d1118; color: var(--muted); }
+    code { background: #0d1118; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+    a { color: var(--accent); }
+    nav a { margin-right: 1rem; }
+    .st {
+      display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem; border: 1px solid;
+    }
+    .done { color: var(--ok); border-color: #2a6b4f; background: #163528; }
+    .doing { color: var(--doing); border-color: #6b21a8; background: #2e1065; }
+    .pass { color: var(--ok); font-weight: 600; }
+    .fail { color: #f07178; font-weight: 600; }
+    ul { padding-left: 1.15rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./DEC-005-orquestacion-agentes.html">DEC-005</a>
+      <a href="./DEC-003-PRD-specs.html">DEC-003</a>
+    </nav>
+
+    <p class="tag">DEC-006 · Bitácora viva de ciclos</p>
+    <h1>Resúmenes por ciclo de agentes</h1>
+    <p class="meta">
+      2026-11-30 · Cada ítem de bitácora que pasa por
+      <code>implementer → reviewer → tester → humano</code> se registra aquí.
+      Método: <a href="./DEC-005-orquestacion-agentes.html">DEC-005</a>.
+    </p>
+    <p class="note">
+      Actualizar al cerrar cada GO humano. Sirve para el video (2 min entorno agéntico)
+      y para auditoría del “cómo”.
+    </p>
+
+    <h2>Índice rápido</h2>
+    <table>
+      <thead>
+        <tr><th>Ítem</th><th>Ola</th><th>Estado</th><th>Veredicto</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="#c-t008"><code>T-008</code></a></td>
+          <td>0 Scaffold</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t009"><code>T-009</code></a></td>
+          <td>1 Datos</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t010"><code>T-010</code></a></td>
+          <td>2a Topics + Go ingest</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE (tras 1 fix) · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t011"><code>T-011</code></a></td>
+          <td>2b Workers A/B</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t012"><code>T-012</code></a></td>
+          <td>3a Smoke script + FastAPI</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t013"><code>T-013</code></a></td>
+          <td>4 Portal React</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t014"><code>T-014</code></a></td>
+          <td>5a Monte Carlo + mobile scaffold</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t015"><code>T-015</code></a></td>
+          <td>6 k6 + Terraform + entrega</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · Review APPROVE · Test PASS</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t016"><code>T-016</code></a></td>
+          <td>LangChain + Gemini</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · chat humano OK · Test PASS (lite)</td>
+        </tr>
+        <tr>
+          <td><a href="#c-t017"><code>T-017</code></a></td>
+          <td>Metabase KPIs</td>
+          <td><span class="st done">done</span></td>
+          <td class="pass">GO · dashboard OK</td>
+        </tr>
+        <tr>
+          <td><code>T-018</code></td>
+          <td>Cierre entrega</td>
+          <td><span class="st pending">pending</span></td>
+          <td>video · repo · README</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- T-008 -->
+    <div class="cycle" id="c-t008">
+      <h3><code>T-008</code> — Ola 0 · Scaffold Compose</h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              <code>apps/*</code> stubs; <code>infra/docker/docker-compose.yml</code>
+              (Redpanda, Cassandra, Postgres, Metabase, kafka-init); README raíz.
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — servicios healthy; topics cortos; <code>fleet_ro</code></td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Hallazgos:</strong> topics <code>telemetry.hot</code> / <code>telemetry.analytics</code>
+        vs SPEC-20 <code>fleet.telemetry.*.v1</code> → diferido a ola 2 (T-010).</p>
+      <p><strong>Entregables clave:</strong>
+        <code>infra/docker/</code>, stubs <code>apps/{go-ingest,workers,api,web,mobile}</code>.</p>
+    </div>
+
+    <!-- T-009 -->
+    <div class="cycle" id="c-t009">
+      <h3><code>T-009</code> — Ola 1 · Schemas Cassandra + Postgres</h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              CQL <code>fleet_hot</code> (latest + history TTL);
+              DDL <code>telemetry_facts</code> + 3 vistas KPI; grants <code>fleet_ro</code>;
+              job <code>cassandra-init</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — DESCRIBE keyspace; <code>\dt/\dv</code>; RO SELECT ok / INSERT denied</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-10-04, SPEC-10-05.</p>
+      <p><strong>Entregables clave:</strong>
+        <code>infra/docker/init/cassandra/schema.cql</code>,
+        <code>infra/docker/init/postgres/02-telemetry-ddl.sql</code>.</p>
+    </div>
+
+    <!-- T-010 -->
+    <div class="cycle" id="c-t010">
+      <h3><code>T-010</code> — Ola 2a · Topics + Go ingest <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              Topics <code>fleet.telemetry.*.v1</code>;
+              <code>apps/go-ingest</code> POST /v1/telemetry + fan-out + Dockerfile/compose.
+            </td>
+          </tr>
+          <tr>
+            <td>Review #1</td>
+            <td><code>reviewer</code></td>
+            <td class="fail">REQUEST CHANGES — lat/lon omitidos → 202 (zero-value)</td>
+          </tr>
+          <tr>
+            <td>Fix (retry 1/2)</td>
+            <td><code>implementer</code></td>
+            <td><code>*float64</code> + required check → 400 si faltan</td>
+          </tr>
+          <tr>
+            <td>Review #2</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — 202/401/400 + consume HOT (tras rebuild imagen)</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-20-01, SPEC-20-02 (produce), SPEC-30-01 (+ auth básica 30-05).</p>
+      <p><strong>Follow-up:</strong> T-011 Workers A/B.</p>
+      <p><strong>Nota tester:</strong> imagen Docker stale hasta <code>up -d --build go-ingest</code>.</p>
+    </div>
+
+    <div class="cycle" id="c-t011">
+      <h3><code>T-011</code> — Ola 2b · Workers A/B <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              <code>apps/workers</code>: worker-cassandra + worker-analytics;
+              Compose wired; E2E self-check OK.
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE (nits: history race; fleet superuser local)</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — POST→Cassandra+Postgres; dedup idem_key</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-30-02, SPEC-30-03.</p>
+      <p><strong>Follow-up:</strong> T-012 smoke E2E script + FastAPI.</p>
+    </div>
+
+    <div class="cycle" id="c-t012">
+      <h3><code>T-012</code> — Smoke E2E + FastAPI REST/SSE <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              <code>scripts/smoke-e2e.ps1</code> (+ .sh);
+              FastAPI REST/SSE/health; agent stub 501; Compose <code>api</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — smoke exit 0; GET /v1/buses; telemetry API 404; agent 501</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-40-01, 40-02, 40-04 · integración: <code>scripts/smoke-e2e.*</code></p>
+      <p><strong>Follow-up:</strong> T-013 portal React.</p>
+    </div>
+
+    <div class="cycle" id="c-t013">
+      <h3><code>T-013</code> — Ola 4 · Portal React <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              Vite+Leaflet; mapa SSE; listado/detenidos; chat 501; Compose <code>web</code> :5173
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — HTML 200; /v1/buses; npm build</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-50-01..04 · Demo: <code>http://localhost:5173</code></p>
+      <p><strong>Follow-up:</strong> T-014 Monte Carlo + mobile scaffold.</p>
+    </div>
+
+    <div class="cycle" id="c-t014">
+      <h3><code>T-014</code> — Ola 5a · Monte Carlo + mobile scaffold <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              <code>apps/montecarlo</code> modo A/B;
+              Expo mobile + cola offline + CI typecheck
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — MC 5×10s; buses MC-* en API; mobile typecheck</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-20-03 · SPEC-60-01/02/03 (scaffold)</p>
+      <p><strong>Follow-up:</strong> T-015 k6 + Terraform + entrega.</p>
+    </div>
+
+    <div class="cycle" id="c-t015">
+      <h3><code>T-015</code> — Ola 6 · k6 + Terraform + entrega <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              k6 chaos script; Terraform stub; README entrega;
+              2 casos <code>docs/auditoria-ia/</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — k6 umbrales; UNIQUE idem_key source=k6; Compose healthy</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Bitácora → done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-20-04 · brief IaC + auditoría ≥2</p>
+      <p><strong>Follow-up:</strong> T-016 LangChain + Gemini.</p>
+    </div>
+
+    <div class="cycle" id="c-t016">
+      <h3><code>T-016</code> — LangChain agente (Gemini) <span class="st done">done</span></h3>
+      <table>
+        <thead><tr><th>Paso</th><th>Agente</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implement</td>
+            <td><code>implementer</code></td>
+            <td>
+              SPEC-40-03: Gemini + 3 tools Cassandra; endpoint real;
+              self-check demo OK (luego cuota).
+            </td>
+          </tr>
+          <tr>
+            <td>Review</td>
+            <td><code>reviewer</code></td>
+            <td class="pass">APPROVE</td>
+          </tr>
+          <tr>
+            <td>Test #1</td>
+            <td><code>tester</code></td>
+            <td class="fail">FAIL — 429 quota / modelos lite retirados</td>
+          </tr>
+          <tr>
+            <td>Fix modelo</td>
+            <td>humano+agente</td>
+            <td><code>LLM_MODEL=gemini-flash-lite-latest</code> (lite vigente)</td>
+          </tr>
+          <tr>
+            <td>Test #2</td>
+            <td><code>tester</code></td>
+            <td class="pass">PASS — 3 preguntas demo 200 + tools grounded</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Chat respondió en portal · bitácora done</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Specs:</strong> SPEC-40-03 · <code>LLM_PROVIDER=gemini</code> · <code>gemini-flash-lite-latest</code></p>
+      <p><strong>Follow-up:</strong> T-017 Metabase dashboards.</p>
+    </div>
+
+    <div class="cycle" id="c-t017">
+      <h3><code>T-017</code> — Metabase KPIs <span class="st done">done</span></h3>
+      <p class="meta">Cerrado con GO humano (login + dashboard OK).</p>
+      <table>
+        <thead><tr><th>Rol</th><th>Resultado</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Implementer</td>
+            <td class="pass">OK</td>
+            <td><code>metabase-setup.ps1</code> · 3 KPIs · dashboard Fleet BI MVP</td>
+          </tr>
+          <tr>
+            <td>Reviewer</td>
+            <td class="pass">APPROVE</td>
+            <td>Gate RO fail-hard tras 1 fix</td>
+          </tr>
+          <tr>
+            <td>Tester</td>
+            <td class="pass">PASS</td>
+            <td>health + dashboard id=2 + vistas kpi_*</td>
+          </tr>
+          <tr>
+            <td>Humano</td>
+            <td>GO</td>
+            <td>Login + dashboard visibles</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Follow-up:</strong> T-018 cierre entrega (video / repo / README).</p>
+    </div>
+
+    <h2>Plantilla (copiar por ciclo)</h2>
+    <pre style="background:#0d1118;border:1px solid var(--border);border-radius:8px;padding:0.9rem 1rem;font-size:0.78rem;overflow-x:auto;">T-xxx — Ola N — título
+Implement: …
+Review: APPROVE|REQUEST CHANGES
+Test: PASS|FAIL
+Humano: GO|NO-GO
+Hallazgos / follow-ups:
+Entregables:</pre>
+  </main>
+</body>
+</html>

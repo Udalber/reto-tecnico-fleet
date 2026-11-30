@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-004 — Configuración de ambiente</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --doing: #c084fc;
+      --no: #f07178; --border: #2a3a4f; --chip: #121a26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 1040px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.75rem; }
+    h3 { font-size: 0.98rem; color: var(--muted); margin-top: 1.2rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #3a2e12; color: var(--warn); border: 1px solid #7a5a18; margin-bottom: 0.5rem;
+    }
+    .note {
+      background: var(--chip); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.75rem 1rem; color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 1rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0.65rem 0 1rem; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); white-space: nowrap; }
+    tr:nth-child(even) td { background: rgba(18, 26, 38, 0.35); }
+    code { background: var(--chip); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.86em; }
+    a { color: var(--accent); }
+    nav a { margin-right: 1rem; }
+    .st {
+      display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem; border: 1px solid;
+    }
+    .done { color: var(--ok); border-color: #2a6b4f; background: #163528; }
+    .doing { color: var(--doing); border-color: #6b21a8; background: #2e1065; }
+    .pending { color: var(--warn); border-color: #7a5a18; background: #3a2e12; }
+    .blocked { color: var(--no); border-color: #7a2a32; background: #3a1518; }
+    .na { color: var(--muted); border-color: #3a4555; background: #1a2030; }
+    .who { color: var(--muted); font-size: 0.82rem; }
+    ol.phases { padding-left: 1.2rem; }
+    ol.phases li { margin: 0.35rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./LOG-DECISIONES.html">Log</a>
+      <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>
+      <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a>
+      <a href="./DEC-003-PRD-specs.html">DEC-003</a>
+    </nav>
+
+    <p class="tag">DEC-004 · Gate D OK — listo para T-008 / DEC-005</p>
+    <h1>Configuración de ambiente (pre-agentes)</h1>
+    <p class="meta">
+      2026-11-29 · Checklist vivo: toolchain + secrets + Cursor (Hooks/MCP) listos
+      <strong>antes</strong> de T-008 scaffold. Actualizar estados aquí al cerrar cada ítem.
+    </p>
+    <p class="note">
+      Objetivo: que un agente pueda ejecutar specs sin pelearse con “falta Go / Docker / .env”.
+      <strong>No</strong> incluye implementar negocio ni Compose completo (eso es T-008).
+      Auditoría inicial de máquina: Node/Python/Git OK · Go/Docker/gh/k6/terraform NO.
+    </p>
+
+    <h2>Fases</h2>
+    <ol class="phases">
+      <li><strong>A — Máquina</strong>: Docker Desktop + Go (+ PATH).</li>
+      <li><strong>B — Secrets locales</strong>: <code>.env</code> desde example; LLM key; <code>INGEST_TOKEN</code> demo.</li>
+      <li><strong>C — Cursor</strong>: Hooks activos + MCP visibles (docker/context7; postgres RO falla hasta Compose = OK).</li>
+      <li><strong>D — Listo para agentes</strong>: gate PASS → entonces bitácora T-008.</li>
+      <li><strong>E — Después</strong> (no bloquea A–D): <code>gh</code>/PAT GitHub, k6, Terraform, Expo/emulador.</li>
+    </ol>
+
+    <h2>A. Toolchain de máquina</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Estado</th><th>Ítem</th><th>Cómo verificar</th><th>Quién</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>A-01</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Node.js + npm</td>
+          <td><code>node -v</code> (≥18) · <code>npm -v</code></td>
+          <td class="who">ya (v24)</td>
+        </tr>
+        <tr>
+          <td><code>A-02</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Python 3</td>
+          <td><code>python --version</code> (≥3.11 ideal)</td>
+          <td class="who">ya (3.13)</td>
+        </tr>
+        <tr>
+          <td><code>A-03</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Git</td>
+          <td><code>git --version</code></td>
+          <td class="who">ya</td>
+        </tr>
+        <tr>
+          <td><code>A-04</code></td>
+          <td><span class="st done">done</span></td>
+          <td><strong>Go ≥1.22</strong></td>
+          <td><code>go version</code> → go1.27.4 windows/amd64</td>
+          <td class="who">winget <code>GoLang.Go</code></td>
+        </tr>
+        <tr>
+          <td><code>A-05</code></td>
+          <td><span class="st done">done</span></td>
+          <td><strong>Docker Desktop</strong> + Compose v2</td>
+          <td>Client+Server <strong>29.9.3</strong> · Compose v5.7.1 · <code>docker ps</code> OK</td>
+          <td class="who">post-reboot</td>
+        </tr>
+        <tr>
+          <td><code>A-06</code></td>
+          <td><span class="st done">done</span></td>
+          <td>WSL2 / backend Docker OK (Windows)</td>
+          <td>WSL2 OK · distros <code>docker-desktop</code> (Running) + Ubuntu</td>
+          <td class="who">humano reboot + agente</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>B. Secrets y env</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Estado</th><th>Ítem</th><th>Notas</th><th>Quién</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>B-01</code></td>
+          <td><span class="st done">done</span></td>
+          <td><code>.env.example</code> completo (apps + LLM + ingest)</td>
+          <td>Sin valores reales; documentar todas las vars del MVP</td>
+          <td class="who">agente</td>
+        </tr>
+        <tr>
+          <td><code>B-02</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Archivo <code>.env</code> local (gitignored)</td>
+          <td>Copia de example; placeholders demo OK</td>
+          <td class="who">agente</td>
+        </tr>
+        <tr>
+          <td><code>B-03</code></td>
+          <td><span class="st done">done</span></td>
+          <td><code>INGEST_TOKEN</code> demo</td>
+          <td>Random local en <code>.env</code>; nunca en repo</td>
+          <td class="who">agente</td>
+        </tr>
+        <tr>
+          <td><code>B-04</code></td>
+          <td><span class="st done">done</span></td>
+          <td><strong>LLM API key</strong> (OpenAI y/o Anthropic)</td>
+          <td><strong>Waiver</strong>: sin key de producto por ahora (Cursor LLM ≠ API LangChain). Chat NL después.</td>
+          <td class="who">humano</td>
+        </tr>
+        <tr>
+          <td><code>B-05</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Elegir provider LLM por defecto</td>
+          <td><code>LLM_PROVIDER=openai</code> + <code>LLM_MODEL=gpt-4o-mini</code> (cambiable)</td>
+          <td class="who">default fijado; falta key humana</td>
+        </tr>
+        <tr>
+          <td><code>B-06</code></td>
+          <td><span class="st na">fase E</span></td>
+          <td><code>GITHUB_PERSONAL_ACCESS_TOKEN</code></td>
+          <td>Solo entrega / MCP GitHub</td>
+          <td class="who">humano después</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>C. Cursor (Hooks + MCP)</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Estado</th><th>Ítem</th><th>Cómo verificar</th><th>Quién</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>C-01</code></td>
+          <td><span class="st done">done</span></td>
+          <td><code>.cursor/hooks.json</code> + 2 scripts</td>
+          <td>Archivos en repo</td>
+          <td class="who">ya (DEC-002)</td>
+        </tr>
+        <tr>
+          <td><code>C-02</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Hooks habilitados en Settings</td>
+          <td>Ambos hooks activos + Execution Log (shell + prompt)</td>
+          <td class="who">humano confirmó UI</td>
+        </tr>
+        <tr>
+          <td><code>C-03</code></td>
+          <td><span class="st done">done</span></td>
+          <td><code>.cursor/mcp.json</code> (docker, postgres, github, context7)</td>
+          <td>Archivo presente</td>
+          <td class="who">ya</td>
+        </tr>
+        <tr>
+          <td><code>C-04</code></td>
+          <td><span class="st done">done</span></td>
+          <td>MCP panel: context7 / docker estado</td>
+          <td>Verde: context7, docker, github, postgres (+ browser user)</td>
+          <td class="who">humano confirmó UI</td>
+        </tr>
+        <tr>
+          <td><code>C-05</code></td>
+          <td><span class="st na">esperado</span></td>
+          <td>MCP postgres RO falla hasta Compose</td>
+          <td>Rojo/error hasta T-008 — <strong>no bloquear</strong></td>
+          <td class="who">—</td>
+        </tr>
+        <tr>
+          <td><code>C-06</code></td>
+          <td><span class="st done">done</span></td>
+          <td>Browser MCP (Cursor)</td>
+          <td>Ya en IDE; no duplicar en mcp.json</td>
+          <td class="who">ya</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>D. Gate “listo para agentes”</h2>
+    <table>
+      <thead>
+        <tr><th>Check</th><th>Estado</th><th>Criterio</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>go version</code> OK</td>
+          <td><span class="st done">done</span></td>
+          <td>go1.27.4</td>
+        </tr>
+        <tr>
+          <td><code>docker compose version</code> OK</td>
+          <td><span class="st done">done</span></td>
+          <td>Engine Running 29.9.3</td>
+        </tr>
+        <tr>
+          <td><code>.env</code> existe (gitignored)</td>
+          <td><span class="st done">done</span></td>
+          <td>Con <code>INGEST_TOKEN</code> demo; LLM key o waiver explícito</td>
+        </tr>
+        <tr>
+          <td>Hooks + MCP revisados en UI</td>
+          <td><span class="st done">done</span></td>
+          <td>Humano confirmó screenshots</td>
+        </tr>
+        <tr>
+          <td><strong>GO / NO-GO T-008</strong></td>
+          <td><span class="st done">done</span></td>
+          <td>GO — máquina + Hooks/MCP + .env + waiver LLM</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>E. Después (no bloquean gate)</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Estado</th><th>Ítem</th><th>Para qué</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>E-01</code></td>
+          <td><span class="st pending">pending</span></td>
+          <td>CLI <code>gh</code> + PAT GitHub</td>
+          <td>PRs / MCP github</td>
+        </tr>
+        <tr>
+          <td><code>E-02</code></td>
+          <td><span class="st pending">pending</span></td>
+          <td>k6</td>
+          <td>SPEC-20-04</td>
+        </tr>
+        <tr>
+          <td><code>E-03</code></td>
+          <td><span class="st pending">pending</span></td>
+          <td>Terraform</td>
+          <td>IaC parcial</td>
+        </tr>
+        <tr>
+          <td><code>E-04</code></td>
+          <td><span class="st pending">pending</span></td>
+          <td>Expo / emulador Android o iOS</td>
+          <td>PRD-60 (Monte Carlo cubre mientras tanto)</td>
+        </tr>
+        <tr>
+          <td><code>E-05</code></td>
+          <td><span class="st pending">pending</span></td>
+          <td>Compose + rol <code>fleet_ro</code></td>
+          <td>T-008 — entonces MCP postgres cobra sentido</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Comandos de verificación (PowerShell)</h2>
+    <pre style="background:#0d1118;border:1px solid var(--border);border-radius:8px;padding:0.9rem 1rem;overflow-x:auto;font-size:0.8rem;line-height:1.4;">node -v
+python --version
+go version
+docker version
+docker compose version
+Test-Path .env
+# No imprimir secretos: solo nombres
+Get-Content .env | ForEach-Object { if ($_ -match '^\s*#|^\s*$') { $_ } else { ($_ -split '=',2)[0] + '=' } }</pre>
+
+    <h2>Bloqueo máquina — resuelto</h2>
+    <p class="note">
+      2026-11-29 post-reboot: WSL2 + Docker engine <strong>Running</strong> (A-05/A-06 done).
+      Fase A toolchain máquina cerrada.
+    </p>
+
+    <h2>Pendiente humano — cerrado</h2>
+    <p class="note">
+      B-04 waiver · C-02/C-04 confirmados en UI · Gate D = <strong>GO</strong>.
+      Siguiente: <a href="./DEC-005-orquestacion-agentes.html">DEC-005</a> / bitácora <code>T-008</code>.
+    </p>
+
+    <h2>Cómo marcar</h2>
+    <ul>
+      <li>Agente/humano edita este HTML: <code>pending</code> → <code>doing</code> → <code>done</code>.</li>
+      <li>Ítems <span class="st blocked">humano</span>: el usuario confirma en el chat; el agente actualiza el DEC.</li>
+      <li>Al cerrar gate D: anotar en <a href="./LOG-DECISIONES.html">LOG</a> y habilitar T-008 en bitácora.</li>
+    </ul>
+  </main>
+</body>
+</html>
+

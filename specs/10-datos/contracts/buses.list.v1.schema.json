@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reto.local/contracts/buses.list.v1.schema.json",
+  "title": "buses.list.v1",
+  "description": "Respuesta de listado/snapshot de buses FastAPI → React",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generated_at", "buses"],
+  "properties": {
+    "generated_at": { "type": "string", "format": "date-time" },
+    "buses": {
+      "type": "array",
+      "items": { "$ref": "buses.position.v1.schema.json" }
+    }
+  }
+}

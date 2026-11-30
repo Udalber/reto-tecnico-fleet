@@ -1,0 +1,15 @@
+---
+description: Contratos de clientes React y React Native con los bordes correctos
+globs:
+  - apps/web/**/*
+  - apps/mobile/**/*
+alwaysApply: false
+---
+
+# UI clients
+
+- React portal: **solo FastAPI** (REST, SSE/WS, chat agente). Cero Go, Kafka, Cassandra, Postgres, Metabase como fuente del mapa.
+- React Native: ping ~3s de ubicación **solo a Go ingest**. No Kafka directo. No telemetría vía FastAPI.
+- Offline-first móvil: SQLite (o equivalente) + sync en lote al reconectar.
+- Metabase = BI aparte; **nunca** alimentar el mapa RT del portal.
+- No crear “API unificada” que mezcle escritura de pings con lecturas del dashboard.

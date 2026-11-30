@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-003 — Catálogo PRDs y Specs</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --border: #2a3a4f;
+      --chip: #121a26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 1040px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.85rem; }
+    h3 { font-size: 0.98rem; color: var(--muted); margin-top: 1.25rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f; margin-bottom: 0.5rem;
+    }
+    .note {
+      background: var(--chip); border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.75rem 1rem; color: var(--muted); font-size: 0.9rem; margin: 0.75rem 0 1rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0.65rem 0 1rem; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); white-space: nowrap; }
+    tr:nth-child(even) td { background: rgba(18, 26, 38, 0.35); }
+    code { background: var(--chip); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.86em; }
+    a { color: var(--accent); }
+    nav a { margin-right: 1rem; }
+    .path { color: var(--muted); font-size: 0.82rem; }
+    .in { color: var(--ok); }
+    .out { color: #f07178; }
+    .toc { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.5rem 0 1rem; font-size: 0.9rem; }
+    .count {
+      display: inline-block; min-width: 1.4rem; text-align: center;
+      background: #163528; color: var(--ok); border-radius: 999px; font-size: 0.75rem;
+      padding: 0.05rem 0.4rem; border: 1px solid #2a6b4f;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./LOG-DECISIONES.html">Log</a>
+      <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>
+      <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a>
+    </nav>
+
+    <p class="tag">DEC-003 · Catálogo SDD</p>
+    <h1>PRDs y Specs — mapa de lectura</h1>
+    <p class="meta">
+      2026-11-29 · Inventario cerrado post T-007b · Arquitectura →
+      <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>
+      · Agentes →
+      <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a>
+    </p>
+    <p class="note">
+      <strong>Nota:</strong> el antiguo “DEC-003” de workers/BI quedó fusionado en DEC-001.
+      Este <code>DEC-003</code> es el <em>catálogo</em> de producto SDD (PRD → specs → apps).
+      Total: <strong>7 PRDs</strong> + <strong>25 specs</strong> (+ contratos JSON bajo PRD-10).
+    </p>
+
+    <nav class="toc" aria-label="Secciones">
+      <a href="#prd">1. PRDs</a>
+      <a href="#flujo">2. Flujo</a>
+      <a href="#specs">3. Specs por PRD</a>
+      <a href="#contratos">4. Contratos</a>
+      <a href="#clientes">5. Clientes UI</a>
+      <a href="#out">6. Fuera de alcance</a>
+    </nav>
+
+    <!-- 1. PRDs -->
+    <h2 id="prd">1. PRDs (maestro → hijos)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>PRD</th>
+          <th>Qué resuelve</th>
+          <th>App / capa</th>
+          <th>Specs</th>
+          <th>Carpeta</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>PRD-00</code></td>
+          <td>Scope maestro del desafío (IN/OUT + demo)</td>
+          <td>—</td>
+          <td><span class="count">0</span></td>
+          <td class="path">PRD/00-DESAFIO.md</td>
+        </tr>
+        <tr>
+          <td><code>PRD-10</code></td>
+          <td>Ciclo de vida, contratos JSON, Cassandra HOT, Postgres≈Druid + Metabase</td>
+          <td>Datos / BI</td>
+          <td><span class="count">5</span></td>
+          <td class="path">specs/10-datos/</td>
+        </tr>
+        <tr>
+          <td><code>PRD-20</code></td>
+          <td>Kafka 2 topics, Monte Carlo, k6 (10% dup / 5% err)</td>
+          <td>Bus + simulación</td>
+          <td><span class="count">4</span></td>
+          <td class="path">specs/20-kafka-simulacion/</td>
+        </tr>
+        <tr>
+          <td><code>PRD-30</code></td>
+          <td>Go ingest + Worker A (Cassandra) + Worker B (Postgres) + seguridad borde</td>
+          <td><code>apps/go-ingest</code>, <code>apps/workers</code></td>
+          <td><span class="count">5</span></td>
+          <td class="path">specs/30-go-ingest/</td>
+        </tr>
+        <tr>
+          <td><code>PRD-40</code></td>
+          <td>FastAPI lectura REST/SSE + LangChain tools (solo Cassandra)</td>
+          <td><code>apps/api</code></td>
+          <td><span class="count">4</span></td>
+          <td class="path">specs/40-api-fastapi/</td>
+        </tr>
+        <tr>
+          <td><code>PRD-50</code></td>
+          <td>Portal React: mapa RT, listado/alertas, chat</td>
+          <td><code>apps/web</code> (Vite + Leaflet)</td>
+          <td><span class="count">4</span></td>
+          <td class="path">specs/50-web-react/</td>
+        </tr>
+        <tr>
+          <td><code>PRD-60</code></td>
+          <td>RN/Expo: ping ~3s → Go, offline queue, CI básico</td>
+          <td><code>apps/mobile</code></td>
+          <td><span class="count">3</span></td>
+          <td class="path">specs/60-mobile-react-native/</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 2. Flujo -->
+    <h2 id="flujo">2. Quién habla con quién</h2>
+    <table>
+      <thead>
+        <tr><th>Desde</th><th>Hacia</th><th>Contrato / path</th><th>PRD</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>RN / Monte Carlo / k6</td>
+          <td><strong>Go Ingest</strong></td>
+          <td><code>POST /v1/telemetry</code> · <code>telemetry.event.v1</code></td>
+          <td>30 · 20 · 60</td>
+        </tr>
+        <tr>
+          <td>Go Ingest</td>
+          <td>Kafka HOT + ANALYTICS</td>
+          <td>Fan-out mismo payload, key=<code>bus_id</code></td>
+          <td>20 · 30</td>
+        </tr>
+        <tr>
+          <td>Worker A</td>
+          <td>Cassandra HOT</td>
+          <td>Última pos por <code>bus_id</code> + dedup</td>
+          <td>10 · 30</td>
+        </tr>
+        <tr>
+          <td>Worker B</td>
+          <td>Postgres</td>
+          <td>Hechos analíticos + unique <code>idem_key</code></td>
+          <td>10 · 30</td>
+        </tr>
+        <tr>
+          <td>React portal</td>
+          <td><strong>FastAPI</strong></td>
+          <td><code>GET /v1/buses</code>, SSE <code>/v1/stream/positions</code>, <code>POST /v1/agent/query</code></td>
+          <td>40 · 50</td>
+        </tr>
+        <tr>
+          <td>FastAPI</td>
+          <td>Cassandra HOT</td>
+          <td><code>buses.*.v1</code> + tools agente</td>
+          <td>10 · 40</td>
+        </tr>
+        <tr>
+          <td>Metabase</td>
+          <td>Postgres</td>
+          <td>SQL BI — <span class="out">no</span> mapa RT</td>
+          <td>10</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 3. Specs -->
+    <h2 id="specs">3. Specs por PRD</h2>
+
+    <h3>PRD-10 — Datos <span class="count">5</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-10-01</code></td><td>Lifecycle</td><td>Estados del evento: validated → hot / analytics</td></tr>
+        <tr><td><code>SPEC-10-02</code></td><td>Recolección y diccionario</td><td>Qué se captura + gobernanza ligera</td></tr>
+        <tr><td><code>SPEC-10-03</code></td><td>Contratos JSON</td><td>Schemas escritura + lectura + tools</td></tr>
+        <tr><td><code>SPEC-10-04</code></td><td>Cassandra HOT</td><td>Última posición por <code>bus_id</code>, motion/detenidos</td></tr>
+        <tr><td><code>SPEC-10-05</code></td><td>Postgres BI</td><td>DDL hechos + KPIs Metabase (≈Druid)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>PRD-20 — Kafka y simulación <span class="count">4</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-20-01</code></td><td>Topics y topología</td><td>2 topics HOT + ANALYTICS en Compose</td></tr>
+        <tr><td><code>SPEC-20-02</code></td><td>Produce y consumo</td><td>Fan-out Go; semántica consumers</td></tr>
+        <tr><td><code>SPEC-20-03</code></td><td>Monte Carlo</td><td>Flota sintética (modo A vía Go / B directo Kafka)</td></tr>
+        <tr><td><code>SPEC-20-04</code></td><td>k6 caos</td><td>~10% duplicados, ~5% errores; sin MSK/Druid</td></tr>
+      </tbody>
+    </table>
+
+    <h3>PRD-30 — Go ingest + workers <span class="count">5</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-30-01</code></td><td>Ingest API</td><td><code>POST /v1/telemetry</code> → 202 + Kafka</td></tr>
+        <tr><td><code>SPEC-30-02</code></td><td>Worker A</td><td>HOT topic → Cassandra upsert + idempotencia</td></tr>
+        <tr><td><code>SPEC-30-03</code></td><td>Worker B</td><td>ANALYTICS topic → Postgres insert</td></tr>
+        <tr><td><code>SPEC-30-04</code></td><td>Resilience y layout</td><td>Timeouts, health, estructura repo Go</td></tr>
+        <tr><td><code>SPEC-30-05</code></td><td>Seguridad borde</td><td>Token, body limit, rate limit, PII logs</td></tr>
+      </tbody>
+    </table>
+
+    <h3>PRD-40 — FastAPI + LangChain <span class="count">4</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-40-01</code></td><td>REST lectura</td><td><code>GET /v1/buses</code>, <code>GET /v1/buses/{id}</code></td></tr>
+        <tr><td><code>SPEC-40-02</code></td><td>SSE mapa</td><td><code>GET /v1/stream/positions</code> (preferido vs WS)</td></tr>
+        <tr><td><code>SPEC-40-03</code></td><td>Agente LangChain</td><td><code>POST /v1/agent/query</code> + tools solo lectura</td></tr>
+        <tr><td><code>SPEC-40-04</code></td><td>Layout y seguridad API</td><td>Clean Arch; CORS; sin write telemetría</td></tr>
+      </tbody>
+    </table>
+
+    <h3>PRD-50 — Web React <span class="count">4</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-50-01</code></td><td>Mapa RT</td><td>Snapshot + SSE + markers Leaflet + reconexión</td></tr>
+        <tr><td><code>SPEC-50-02</code></td><td>Listado y alertas</td><td>Panel buses + detenidos (UI mínima)</td></tr>
+        <tr><td><code>SPEC-50-03</code></td><td>Chat agente</td><td>UI → FastAPI; texto plano / markdown seguro</td></tr>
+        <tr><td><code>SPEC-50-04</code></td><td>Layout cliente API</td><td>Vite+TS; solo <code>VITE_API_BASE_URL</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>PRD-60 — Mobile RN <span class="count">3</span></h3>
+    <table>
+      <thead><tr><th>Spec</th><th>Título</th><th>En una frase</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPEC-60-01</code></td><td>Ping telemetría</td><td>~3 s GPS → Go; <code>source=mobile</code></td></tr>
+        <tr><td><code>SPEC-60-02</code></td><td>Offline sync</td><td>Cola SQLite + drain FIFO; <code>idem_key</code> estable</td></tr>
+        <tr><td><code>SPEC-60-03</code></td><td>Layout y CI</td><td><code>apps/mobile</code> + GH Actions / Fastlane</td></tr>
+      </tbody>
+    </table>
+
+    <!-- 4. Contratos -->
+    <h2 id="contratos">4. Contratos JSON (SPEC-10-03)</h2>
+    <table>
+      <thead>
+        <tr><th>Contrato</th><th>Dirección</th><th>Usado por</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>telemetry.event.v1</code></td>
+          <td>Escritura → Go / Kafka</td>
+          <td>RN, Monte Carlo, k6, workers</td>
+        </tr>
+        <tr>
+          <td><code>buses.position.v1</code></td>
+          <td>FastAPI → React (item)</td>
+          <td>REST detalle + SSE</td>
+        </tr>
+        <tr>
+          <td><code>buses.list.v1</code></td>
+          <td>FastAPI → React (lista)</td>
+          <td>Snapshot mapa / panel</td>
+        </tr>
+        <tr>
+          <td><code>agent.tool.bus_state.v1</code></td>
+          <td>Tool → LLM</td>
+          <td>LangChain tools Cassandra</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="path">Archivos: <code>specs/10-datos/contracts/</code></p>
+
+    <!-- 5. Clientes -->
+    <h2 id="clientes">5. Decisiones de clientes UI (cerradas en PRD-50/60)</h2>
+    <table>
+      <thead><tr><th>Tema</th><th>Decisión</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr><td>Web framework</td><td><strong>React + Vite SPA</strong> (no Next)</td><td>Dashboard SSE; sin SSR útil en MVP</td></tr>
+        <tr><td>Mapa</td><td><strong>Leaflet</strong> + OSM</td><td>Sin API key de pago para demo</td></tr>
+        <tr><td>Portal habla con</td><td><strong>Solo FastAPI</strong></td><td>Rule <code>ui-clients</code>; DEC-001 §4.2</td></tr>
+        <tr><td>Móvil</td><td><strong>Expo (RN)</strong> + SQLite</td><td>Ping + offline creíble rápido</td></tr>
+        <tr><td>Móvil habla con</td><td><strong>Solo Go ingest</strong></td><td>No Kafka directo; no telemetría vía FastAPI</td></tr>
+      </tbody>
+    </table>
+
+    <!-- 6. OUT -->
+    <h2 id="out">6. Fuera de alcance (recordatorio rápido)</h2>
+    <table>
+      <thead><tr><th>No hacer</th><th>Dónde vive la regla</th></tr></thead>
+      <tbody>
+        <tr><td class="out">Druid / MSK reales bajo k6</td><td>PRD-00 · DEC-001 · async-hotpath</td></tr>
+        <tr><td class="out">React → Cassandra / Kafka / Postgres / Metabase como mapa</td><td>ui-clients · PRD-50</td></tr>
+        <tr><td class="out">FastAPI como borde de escritura de pings</td><td>PRD-40 · go-writepath</td></tr>
+        <tr><td class="out">RAG documental como fuente principal del agente</td><td>PRD-40 · langchain-tools</td></tr>
+        <tr><td class="out">Features móviles fuera de telemetría + offline</td><td>PRD-60</td></tr>
+        <tr><td class="out">Inventar scope fuera de PRD-00</td><td>sdd-workflow · AGENTS.md</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cómo usar este DEC</h2>
+    <ol>
+      <li>Tomar ítem en <a href="./BITACORA.html">BITACORA</a> (<code>pending</code> → <code>doing</code>).</li>
+      <li>Abrir el PRD de la tabla §1 y la spec concreta de §3.</li>
+      <li>Cruzar con <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a> antes de codear.</li>
+      <li>Implementar solo el DoD de la spec (skill <code>ejecutar-spec</code>).</li>
+    </ol>
+  </main>
+</body>
+</html>

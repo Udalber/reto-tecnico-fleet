@@ -1,0 +1,373 @@
+# Ola 0–4: infra local-first + go-ingest + workers A/B + FastAPI + portal React (web).
+#
+# Uso (desde repo root):
+#   cp .env.example .env
+#   docker compose -f infra/docker/docker-compose.yml --env-file .env up -d
+#
+# Red: fleet · Kafka vía Redpanda · Cassandra · Postgres · Metabase · workers · api · web
+
+name: fleet
+
+networks:
+  fleet:
+    name: fleet
+    driver: bridge
+
+volumes:
+  kafka_data:
+  cassandra_data:
+  postgres_data:
+  metabase_data:
+
+services:
+  kafka:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.3.6
+    hostname: kafka
+    container_name: fleet-kafka
+    command:
+      - redpanda
+      - start
+      - --kafka-addr
+      - internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - internal://kafka:9092,external://localhost:9092
+      - --pandaproxy-addr
+      - internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr
+      - internal://kafka:8082,external://localhost:18082
+      - --schema-registry-addr
+      - internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr
+      - kafka:33145
+      - --advertise-rpc-addr
+      - kafka:33145
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --default-log-level
+      - warn
+    ports:
+      # Host clients (.env KAFKA_BROKERS=localhost:9092) → listener external
+      - "${KAFKA_HOST_PORT:-9092}:19092"
+      - "9644:9644"
+    volumes:
+      - kafka_data:/var/lib/redpanda/data
+    networks:
+      - fleet
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  kafka-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.3.6
+    container_name: fleet-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        HOT="$${KAFKA_TOPIC_HOT:-fleet.telemetry.hot.v1}"
+        ANALYTICS="$${KAFKA_TOPIC_ANALYTICS:-fleet.telemetry.analytics.v1}"
+        # rpk v24: sin --if-not-exists; tolerar topic ya existente
+        rpk topic create "$$HOT" -p 3 -r 1 -X brokers=kafka:9092 || true
+        rpk topic create "$$ANALYTICS" -p 3 -r 1 -X brokers=kafka:9092 || true
+        rpk topic list -X brokers=kafka:9092
+        rpk topic list -X brokers=kafka:9092 | awk '{print $$1}' | grep -qx "$$HOT"
+        rpk topic list -X brokers=kafka:9092 | awk '{print $$1}' | grep -qx "$$ANALYTICS"
+    environment:
+      KAFKA_TOPIC_HOT: ${KAFKA_TOPIC_HOT:-fleet.telemetry.hot.v1}
+      KAFKA_TOPIC_ANALYTICS: ${KAFKA_TOPIC_ANALYTICS:-fleet.telemetry.analytics.v1}
+    networks:
+      - fleet
+    restart: "no"
+
+  cassandra:
+    image: cassandra:4.1
+    container_name: fleet-cassandra
+    ports:
+      - "${CASSANDRA_HOST_PORT:-9042}:9042"
+    environment:
+      CASSANDRA_CLUSTER_NAME: fleet
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_ENDPOINT_SNITCH: SimpleSnitch
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    networks:
+      - fleet
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 15
+      start_period: 90s
+    restart: unless-stopped
+
+  # Cassandra oficial no monta initdb como Postgres: job one-shot aplica CQL (SPEC-10-04).
+  cassandra-init:
+    image: cassandra:4.1
+    container_name: fleet-cassandra-init
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    volumes:
+      - ./init/cassandra:/schema:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        echo "Applying fleet_hot schema via cqlsh…"
+        cqlsh cassandra 9042 -f /schema/schema.cql
+        echo "Cassandra schema applied."
+        cqlsh cassandra 9042 -e "DESCRIBE KEYSPACE fleet_hot"
+    networks:
+      - fleet
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: fleet-postgres
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fleet_analytics}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet_dev_change_me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    networks:
+      - fleet
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-fleet} -d ${POSTGRES_DB:-fleet_analytics}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  metabase:
+    image: metabase/metabase:v0.52.6
+    container_name: fleet-metabase
+    ports:
+      - "${METABASE_PORT:-3000}:3000"
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    volumes:
+      - metabase_data:/metabase-data
+    networks:
+      - fleet
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    restart: unless-stopped
+    # Conectar Metabase → Postgres (fleet_analytics) desde la UI en demo.
+    # Host interno Compose: postgres:5432 / user fleet (ver .env).
+
+  go-ingest:
+    build:
+      context: ../../apps/go-ingest
+      dockerfile: Dockerfile
+    container_name: fleet-go-ingest
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      GO_INGEST_ADDR: 0.0.0.0:8080
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_TOPIC_HOT: ${KAFKA_TOPIC_HOT:-fleet.telemetry.hot.v1}
+      KAFKA_TOPIC_ANALYTICS: ${KAFKA_TOPIC_ANALYTICS:-fleet.telemetry.analytics.v1}
+      INGEST_TOKEN: ${INGEST_TOKEN}
+    ports:
+      - "${GO_INGEST_HOST_PORT:-8080}:8080"
+    networks:
+      - fleet
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  worker-cassandra:
+    build:
+      context: ../../apps/workers
+      dockerfile: Dockerfile
+      target: worker-cassandra
+    container_name: fleet-worker-cassandra
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_TOPIC_HOT: ${KAFKA_TOPIC_HOT:-fleet.telemetry.hot.v1}
+      KAFKA_GROUP_WORKER_A: ${KAFKA_GROUP_WORKER_A:-fleet-worker-a}
+      CASSANDRA_CONTACT_POINTS: cassandra
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-fleet_hot}
+      SPEED_STOPPED_THRESHOLD: ${SPEED_STOPPED_THRESHOLD:-1.0}
+      WORKER_HISTORY_ENABLED: ${WORKER_HISTORY_ENABLED:-true}
+    networks:
+      - fleet
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      cassandra:
+        condition: service_healthy
+      cassandra-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker-analytics:
+    build:
+      context: ../../apps/workers
+      dockerfile: Dockerfile
+      target: worker-analytics
+    container_name: fleet-worker-analytics
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_TOPIC_ANALYTICS: ${KAFKA_TOPIC_ANALYTICS:-fleet.telemetry.analytics.v1}
+      KAFKA_GROUP_WORKER_B: ${KAFKA_GROUP_WORKER_B:-fleet-worker-b}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-fleet_analytics}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet_dev_change_me}
+      POSTGRES_SSLMODE: disable
+    networks:
+      - fleet
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+    container_name: fleet-api
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      CASSANDRA_CONTACT_POINTS: cassandra
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-fleet_hot}
+      CASSANDRA_TIMEOUT_SEC: ${CASSANDRA_TIMEOUT_SEC:-5}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      SSE_POLL_INTERVAL_SEC: ${SSE_POLL_INTERVAL_SEC:-3}
+      SSE_HEARTBEAT_SEC: ${SSE_HEARTBEAT_SEC:-10}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AGENT_TIMEOUT_SEC: ${AGENT_TIMEOUT_SEC:-90}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
+      LANGCHAIN_TRACING_V2: ${LANGCHAIN_TRACING_V2:-false}
+    ports:
+      - "${FASTAPI_HOST_PORT:-8000}:8000"
+    networks:
+      - fleet
+    depends_on:
+      cassandra:
+        condition: service_healthy
+      cassandra-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../../apps/web
+      dockerfile: Dockerfile
+      args:
+        # URL que el browser del host usa para FastAPI (no el DNS interno Compose).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: fleet-web
+    ports:
+      - "${WEB_HOST_PORT:-5173}:80"
+    networks:
+      - fleet
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  # Profile `sim`: flota sintética SPEC-20-03 (no en default up).
+  # docker compose -f infra/docker/docker-compose.yml --env-file .env --profile sim up -d montecarlo
+  montecarlo:
+    profiles: ["sim"]
+    build:
+      context: ../../apps/montecarlo
+      dockerfile: Dockerfile
+    container_name: fleet-montecarlo
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      MC_MODE: go
+      GO_INGEST_BASE_URL: http://go-ingest:8080
+      INGEST_TOKEN: ${INGEST_TOKEN}
+      MC_BUSES: ${MC_BUSES:-20}
+      MC_INTERVAL_MS: ${MC_INTERVAL_MS:-3000}
+      MC_DURATION_SEC: ${MC_DURATION_SEC:-0}
+      MC_BUS_PREFIX: ${MC_BUS_PREFIX:-MC}
+    networks:
+      - fleet
+    depends_on:
+      go-ingest:
+        condition: service_healthy
+    restart: unless-stopped
+    command:
+      - --mode=go
+      - --ingest-url=http://go-ingest:8080
+

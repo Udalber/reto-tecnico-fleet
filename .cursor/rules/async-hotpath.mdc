@@ -1,0 +1,16 @@
+---
+description: Hot path telemetría — Go escritura non-blocking; FastAPI lectura async
+globs:
+  - apps/api/**/*
+  - apps/go-ingest/**/*
+  - apps/workers/**/*
+alwaysApply: false
+---
+
+# Hot path
+
+- Pings de buses: solo **Go ingest** → Kafka. No FastAPI para escritura de telemetría.
+- Workers Go: consume → dedup → Cassandra/Postgres; sin bloquear el gateway.
+- En FastAPI `async def`: prohibido I/O sync en streaming/lectura caliente.
+- LangChain fuera del path crítico de SSE si satura; tools solo leen Cassandra.
+- Si la IA mezcla bordes escritura/lectura: rechazar y anotar en `docs/auditoria-ia/`.

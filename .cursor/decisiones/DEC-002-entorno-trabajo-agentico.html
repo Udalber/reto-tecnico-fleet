@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEC-002 — Entorno de trabajo agéntico</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --no: #f07178; --border: #2a3a4f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 4vw, 3rem); line-height: 1.55;
+    }
+    main {
+      max-width: 920px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.08rem; color: var(--accent); margin-top: 1.5rem; }
+    h3 { font-size: 0.95rem; color: var(--muted); margin-top: 1.1rem; }
+    .meta { color: var(--muted); margin-bottom: 1rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); }
+    .yes { color: var(--ok); font-weight: 600; }
+    .no { color: var(--no); font-weight: 600; }
+    .later { color: var(--warn); font-weight: 600; }
+    code { background: #121a26; padding: 0.1rem 0.35rem; border-radius: 4px; }
+    a { color: var(--accent); }
+    ul { padding-left: 1.2rem; }
+    nav a { margin-right: 1rem; }
+    .why { color: var(--muted); font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>
+    </nav>
+    <p class="tag">DEC-002 · Entorno de trabajo agéntico</p>
+    <h1>Configuración del Agent en Cursor</h1>
+    <p class="meta">
+      Nombre alineado al brief (“entorno de trabajo agéntico”). Mecanismos 1 a 1.
+      Estado: <strong>CERRADO</strong> · Rules + Skills + Hooks A + MCP + <code>AGENTS.md</code> revisado.
+    </p>
+
+    <h2>Mapa de mecanismos</h2>
+    <table>
+      <thead><tr><th>Mecanismo</th><th>¿Usamos?</th><th>Rol</th></tr></thead>
+      <tbody>
+        <tr><td><code>AGENTS.md</code></td><td class="yes">SÍ — revisado</td><td>Índice/contrato; punteros a DEC/rules/skills/hooks/MCP; sin essays</td></tr>
+        <tr><td><strong>Rules</strong> <code>.mdc</code></td><td class="yes">SÍ</td><td>9 rules (3 always + 6 globs/smart); ver sección abajo</td></tr>
+        <tr><td><strong>Skills</strong></td><td class="yes">SÍ</td><td>Pack proyecto + <code>unslop</code>; ver sección Skills</td></tr>
+        <tr><td><strong>Hooks</strong></td><td class="yes">SÍ — pack A (2)</td><td>Enforcement: shell peligroso + secretos en prompt</td></tr>
+        <tr><td><strong>MCP</strong></td><td class="yes">SÍ — pack faseado</td><td>Ver sección MCP; config <code>.cursor/mcp.json</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Rules — inventario y porqués</h2>
+    <p class="why">
+      Globales de usuario (<code>~/.cursor/rules</code>): no hay. User Rules de Settings (idioma, git, etc.) sí aplican a la cuenta.
+      Todo lo del reto vive en el proyecto.
+    </p>
+
+    <h3>Always apply (3)</h3>
+    <table>
+      <thead><tr><th>Rule</th><th>Por qué existe</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>sdd-workflow.mdc</code></td>
+          <td class="why">Sin esto los agentes inventan scope y saltan bitácora/PRD/spec. Es el método SDD del reto.</td>
+        </tr>
+        <tr>
+          <td><code>safe-codegen.mdc</code></td>
+          <td class="why">
+            Vamos a orquestar casi todo con agentes: hay que cortar de raíz
+            <code>eval</code>/<code>exec</code>, XSS (<code>dangerouslySetInnerHTML</code>), secrets en repo,
+            inyección en queries/shell. Alimenta la auditoría de IA del brief.
+          </td>
+        </tr>
+        <tr>
+          <td><code>mcp-usage.mdc</code></td>
+          <td class="why">MCP no bypassa workers: Postgres/Docker solo diagnóstico; escritura sigue en Go→Kafka.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Por globs / smart (6)</h3>
+    <table>
+      <thead><tr><th>Rule</th><th>Globs / uso</th><th>Por qué existe</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>architecture.mdc</code></td>
+          <td><code>apps/**</code>, <code>packages/**</code></td>
+          <td class="why">Fija bordes Go escritura vs FastAPI lectura y el fan-out Kafka (DEC-001).</td>
+        </tr>
+        <tr>
+          <td><code>async-hotpath.mdc</code></td>
+          <td>api, go-ingest, workers</td>
+          <td class="why">Evita telemetría por FastAPI e I/O sync que tumba concurrencia.</td>
+        </tr>
+        <tr>
+          <td><code>go-writepath.mdc</code></td>
+          <td>go-ingest, workers</td>
+          <td class="why">Semántica que architecture no detalla: upsert por bus_id, commit tras persistir, workers no cruzados.</td>
+        </tr>
+        <tr>
+          <td><code>ui-clients.mdc</code></td>
+          <td>web, mobile</td>
+          <td class="why">Evita React→Cassandra/Metabase y RN→Kafka/FastAPI para pings.</td>
+        </tr>
+        <tr>
+          <td><code>langchain-tools.mdc</code></td>
+          <td>agent/tools en api</td>
+          <td class="why">Tools solo Cassandra; nada de RAG vacío ni Postgres/Kafka como fuente del agente.</td>
+        </tr>
+        <tr>
+          <td><code>code-review-gate.mdc</code></td>
+          <td>Apply intelligently / @mention en reviews</td>
+          <td class="why">
+            Checklist PASS/FAIL de code review para que el agente no declare “done”
+            sin bordes, seguridad, spec y verificación. Crítico si “todo lo corre la IA”.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Descartadas (por ahora)</h3>
+    <ul>
+      <li><code>go-conventions.mdc</code> — estilo Go; añadir si el agente genera <code>main</code> monolíticos 2×.</li>
+      <li><code>fastapi-surfaces.mdc</code> — cubierta en parte por async-hotpath + architecture; añadir si inventa <code>POST /telemetry</code> en Python.</li>
+    </ul>
+
+    <h2>Cómo usar Rules en la práctica</h2>
+    <ul>
+      <li>Implementación: SDD + architecture/hotpath/writepath/ui/langchain según paths.</li>
+      <li>Al cerrar: skill <code>code-review</code> (+ rule gate).</li>
+      <li>Violación safe-codegen → refactor + <code>docs/auditoria-ia/</code>.</li>
+    </ul>
+
+    <h2>Skills — pack v2 (humano eligió)</h2>
+    <p class="why">
+      Principio: skills <strong>vivas</strong> — se agregan según el desarrollo. No hinchar con playbooks
+      de “video/terraform” hasta que toque. <code>ejecutar-spec</code> es <strong>agnóstica al lenguaje</strong>
+      (Go/Python/React/RN según la spec).
+    </p>
+    <table>
+      <thead><tr><th>Skill</th><th>Auto</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>ejecutar-spec</code></td>
+          <td>sí</td>
+          <td class="why">Loop SDD multi-lenguaje; no asume Python ni Go.</td>
+        </tr>
+        <tr>
+          <td><code>codigo-limpio</code></td>
+          <td>no</td>
+          <td class="why">Refactor mínimo post-IA; calidad legible.</td>
+        </tr>
+        <tr>
+          <td><code>code-review</code></td>
+          <td>no</td>
+          <td class="why">Informe PASS/FAIL (complementa rule gate).</td>
+        </tr>
+        <tr>
+          <td><code>crear-front-portal</code></td>
+          <td>no</td>
+          <td class="why">Mapa/SSE/chat React solo vía FastAPI (PRD-50).</td>
+        </tr>
+        <tr>
+          <td><code>alimentar-bus-pruebas</code></td>
+          <td>no</td>
+          <td class="why">Monte Carlo/scripts → Kafka para probar workers/mapa/agente.</td>
+        </tr>
+        <tr>
+          <td><code>levantar-compose-demo</code></td>
+          <td>no</td>
+          <td class="why">Runbook local-first que pediste.</td>
+        </tr>
+        <tr>
+          <td><code>correr-k6-local</code></td>
+          <td>no</td>
+          <td class="why">Carga/caos local (dup/error) sin cloud.</td>
+        </tr>
+        <tr>
+          <td><code>entrega-reto</code></td>
+          <td>no</td>
+          <td class="why">Cierre brief; delega compose/k6/review.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="why">Descartadas del pack “recomendado” anterior (demo-smoke, guion-video, auditar-caso-ia como skill, etc.): se pueden sumar después si el proyecto las pide.</p>
+
+    <h2>Marketplace (experimentos)</h2>
+    <ul>
+      <li>
+        <strong>Skill instalada:</strong> <code>unslop</code> (~42.6k installs en
+        <a href="https://www.skills.sh/cursor/plugins">skills.sh/cursor/plugins</a>) →
+        <code>.agents/skills/unslop</code>. Limpia “tono IA” en docs/README; invocar con
+        <code>/unslop</code>. No sustituye <code>codigo-limpio</code> (código).
+      </li>
+      <li>
+        <strong>Automation</strong>
+        <a href="https://cursor.com/marketplace/automations/assign-pr-reviewers">Assign PR reviewers</a>:
+        útil cuando el repo público tenga PRs + GitHub; no es skill local del MVP. Encaja en entrega/CI,
+        no en el loop SDD diario.
+      </li>
+    </ul>
+
+    <h2>Hooks — pack A (cerrado)</h2>
+    <p class="why">
+      Config: <code>.cursor/hooks.json</code> · scripts Node (Windows-friendly) ·
+      <code>failClosed: false</code> (si el hook falla, el agent no se traba).
+    </p>
+    <table>
+      <thead><tr><th>Hook</th><th>Evento</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>block-dangerous-shell.js</code></td>
+          <td><code>beforeShellExecution</code></td>
+          <td class="why">Deny force-push/reset-hard/prune; ask en rm -rf / DROP / terraform destroy.</td>
+        </tr>
+        <tr>
+          <td><code>block-secrets-in-prompt.js</code></td>
+          <td><code>beforeSubmitPrompt</code></td>
+          <td class="why">Bloquea prompts con API keys / PEM / tokens típicos antes de ir al modelo.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="why">
+      Fuera de pack A (por ahora): audit-shell log, prettier post-edit, MCP gates.
+      Verificar en Cursor → Settings → Hooks tras guardar.
+    </p>
+
+    <h2>MCP — pack configurado</h2>
+    <p class="why">
+      Archivo: <code>.cursor/mcp.json</code> · Policy: rule <code>mcp-usage.mdc</code> ·
+      Credenciales solo en <code>.env</code> (ver <code>.env.example</code>).
+    </p>
+    <table>
+      <thead><tr><th>MCP</th><th>Fase</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Browser</strong></td>
+          <td>Ahora</td>
+          <td class="why">Ya disponible en Cursor (<code>user-browser-mcp</code> / ide-browser). Demo portal + Metabase. No duplicado en mcp.json.</td>
+        </tr>
+        <tr>
+          <td><strong>docker</strong></td>
+          <td>Scaffold</td>
+          <td class="why"><code>mcp-server-docker</code> — logs/health Compose junto a skill levantar-compose-demo.</td>
+        </tr>
+        <tr>
+          <td><strong>postgres</strong></td>
+          <td>Cuando exista BI</td>
+          <td class="why">URL local <code>fleet_ro@…/fleet_analytics</code> — <strong>solo lectura</strong>. No escribir telemetría por MCP.</td>
+        </tr>
+        <tr>
+          <td><strong>github</strong></td>
+          <td>Entrega</td>
+          <td class="why">Token en env <code>GITHUB_PERSONAL_ACCESS_TOKEN</code>. PRs/Actions; no hardcodear.</td>
+        </tr>
+        <tr>
+          <td><strong>context7</strong></td>
+          <td>On-demand</td>
+          <td class="why">Docs actualizadas de libs (Go/FastAPI/etc.).</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="why">
+      Tras guardar: Cursor → Settings → Tools &amp; MCP (verde/rojo). Docker Desktop debe estar corriendo para el MCP docker.
+      Postgres MCP fallará hasta que Compose levante el rol RO — esperado.
+    </p>
+
+    <h2>Entorno agéntico — estado</h2>
+    <p class="meta">
+      Rules + Skills + Hooks A + MCP faseado = DEC-002 cerrado para bootstrap.
+      Siguiente trabajo de producto: bitácora T-005 (modelo datos / specs).
+    </p>
+
+    <p class="meta">
+      Anti-patrones: skills que dupliquen rules; MCP write a Cassandra/Kafka;
+      AGENTS.md solo índice.
+    </p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Log de decisiones de proceso</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --border: #2a3a4f; --ok: #3ecf8e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419); padding: 2rem clamp(1rem,4vw,3rem);
+      line-height: 1.55;
+    }
+    main { max-width: 880px; margin: 0 auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem 1.75rem; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.45rem; }
+    .muted { color: var(--muted); }
+    a { color: var(--accent); }
+    .step {
+      border-left: 3px solid var(--accent); padding: 0.75rem 0 0.75rem 1rem; margin: 1rem 0;
+      background: #121a26; border-radius: 0 8px 8px 0;
+    }
+    .step h2 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .tag { color: var(--ok); font-size: 0.8rem; }
+    nav a { margin-right: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="./index.html">Índice</a>
+      <a href="./BITACORA.html">Bitácora</a>
+      <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>
+    </nav>
+    <h1>Log de decisiones de proceso</h1>
+    <p class="muted">Narrativa del cómo. Capa humana.</p>
+
+    <section class="step">
+      <p class="tag">Paso 1 · hecho</p>
+      <h2>Organización de carpetas y entorno Cursor</h2>
+      <p>SDD: <code>PRD/</code>, <code>specs/</code>, <code>.cursor/</code>, <code>apps/</code>, <code>AGENTS.md</code>.</p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 2 · hecho (T-002)</p>
+      <h2>Plantear arquitectura del proyecto</h2>
+      <p>
+        Go ingest + 2 topics Kafka + Worker A→Cassandra + Worker B→Postgres (≈Druid) +
+        FastAPI lectura/SSE + LangChain + React mapa. Diagramas en
+        <a href="./DEC-001-arquitectura-stack-runtime.html">DEC-001</a>.
+        DEC-003 fusionada aquí.
+      </p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 3 · hecho</p>
+      <h2>PRDs resincronizados (00…60)</h2>
+      <p>7 PRDs: datos, kafka, go-ingest, fastapi, web, mobile. Scope buses RT explícito.</p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 4 · hecho</p>
+      <h2>Entorno de trabajo agéntico (DEC-002)</h2>
+      <p>
+        <a href="./DEC-002-entorno-trabajo-agentico.html">DEC-002</a>:
+        Rules + Skills + Hooks A + MCP faseado (docker, postgres RO, github, context7; browser ya en Cursor).
+        Policy MCP en <code>mcp-usage.mdc</code>.
+      </p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 4b · hecho</p>
+      <h2>AGENTS.md revisado — DEC-002 cerrado</h2>
+      <p>Índice con mapa rules/skills/hooks/MCP/auditoría; sin duplicar DEC-001.</p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 5 · hecho (T-005…T-007b)</p>
+      <h2>Specs SDD 10→60</h2>
+      <p>
+        Datos, Kafka, Go, FastAPI, Web, Mobile. Catálogo consolidado en
+        <a href="./DEC-003-PRD-specs.html">DEC-003</a>
+        (no confundir con el viejo DEC-003 de BI, fusionado en DEC-001).
+      </p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 6 · en curso</p>
+      <h2>Configuración de ambiente (DEC-004)</h2>
+      <p>
+        Checklist vivo:
+        <a href="./DEC-004-configuracion-ambiente.html">DEC-004</a>
+        — Docker, Go, <code>.env</code>, Hooks/MCP, LLM key. Gate antes de T-008.
+      </p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 6b · hecho</p>
+      <h2>Orquestación de agentes (DEC-005)</h2>
+      <p>
+        Roster: implementer → reviewer → tester (+ architect, auditor-ia).
+        Plan de olas 0–6. Archivos en <code>.cursor/agents/</code>.
+        <a href="./DEC-005-orquestacion-agentes.html">DEC-005</a>.
+      </p>
+    </section>
+
+    <section class="step">
+      <p class="tag">Paso 7 · listo para arrancar</p>
+      <h2>Scaffold monorepo Compose (ola 0)</h2>
+      <p>Bitácora <code>T-008</code> — ciclo DEC-005; humano aprueba al final.</p>
+    </section>
+  </main>
+</body>
+</html>
+
