@@ -1,11 +1,13 @@
 ﻿# Auditoría de IA
 
-Casos reales del monorepo donde se rechazó o corrigió un approach deficient de la IA (brief ≥2).
+Casos donde se rechazó o corrigió un approach del IDE agéntico (brief ≥2; los **003** y **004** son los de entrega).
 
-| ID | Título | Ciclo |
-|----|--------|-------|
-| [001](001-lat-lon-zero-value.md) | lat/lon omitidos → zero-value → 202 indebido | T-010 |
-| [002](002-kafka-init-if-not-exists.md) | `rpk --if-not-exists` inexistente en v24 | infra docker |
+| ID | Título | Enfoque |
+|----|--------|---------|
+| [003](003-un-prd-vs-multi-prd-datos-primero.md) | Un PRD / Go al centro → multi-PRD + datos primero | Scope / SDD |
+| [004](004-un-topic-fastapi-vs-dos-topics-go.md) | Un topic + FastAPI ingest → 2 topics + Go + borde lectura + Monte Carlo | Arquitectura |
+| [001](001-lat-lon-zero-value.md) | lat/lon omitidos → zero-value → 202 indebido | Código Go (extra) |
+| [002](002-kafka-init-if-not-exists.md) | `rpk --if-not-exists` inexistente en v24 | Infra (extra) |
 
 ## Plantilla
 

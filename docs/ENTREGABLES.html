@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entregables y Auditoría de IA — Fleet RT</title>
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --text: #e7ecf3; --muted: #9aa8bc;
+      --accent: #3d9cf0; --ok: #3ecf8e; --warn: #f0b429; --border: #2a3a4f; --crit: #f07178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--text);
+      background: linear-gradient(160deg, #0f1419, #152033 45%, #0f1419);
+      padding: 2rem clamp(1rem, 3vw, 2.5rem); line-height: 1.55;
+    }
+    main {
+      max-width: 920px; margin: 0 auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0 0 0.35rem; }
+    h2 { font-size: 1.12rem; color: var(--accent); margin-top: 1.85rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    h3 { font-size: 1rem; margin: 1.1rem 0 0.4rem; }
+    .meta { color: var(--muted); margin-bottom: 1.25rem; font-size: 0.92rem; }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem;
+      background: #163528; color: var(--ok); border: 1px solid #2a6b4f; margin: 0 0.25rem 0.5rem 0;
+    }
+    .tag.warn { background: #3a2e12; color: var(--warn); border-color: #7a5a18; }
+    .tag.crit { background: #3a1518; color: var(--crit); border-color: #7a2a32; }
+    a { color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #121a26; color: var(--muted); }
+    ul { padding-left: 1.2rem; }
+    li { margin: 0.35rem 0; }
+    .card {
+      background: #121a26; border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem 1.15rem; margin: 0.85rem 0;
+    }
+    .card.fund { border-color: #7a2a32; }
+    .video-wrap {
+      position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;
+      border-radius: 10px; border: 1px solid var(--border); margin: 0.85rem 0 0.5rem; background: #0d1118;
+    }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    code, .path { font-family: ui-monospace, Consolas, monospace; font-size: 0.86em; color: #c5d4e8; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: 0.85rem; }
+    .toc a { text-decoration: none; }
+    .toc li { margin: 0.2rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">Entregable</span>
+    <span class="tag warn">Take-home Senior Fullstack</span>
+    <h1>7. Entregables y Auditoría de IA</h1>
+    <p class="meta">
+      Autor: <strong>Ángel Udalber Rodríguez</strong> ·
+      Repo: <a href="https://github.com/Udalber/reto-tecnico-fleet">Udalber/reto-tecnico-fleet</a> ·
+      Video: <a href="https://youtu.be/m0FRAjXivRI">youtu.be/m0FRAjXivRI</a> (no listado)
+    </p>
+
+    <ol class="toc">
+      <li><a href="#p1">Repositorio Git</a></li>
+      <li><a href="#p2">Documentación (README.md) e IaC</a></li>
+      <li><a href="#p3">Auditoría de IA (fundamental)</a></li>
+      <li><a href="#p4">Video de sustentación</a></li>
+    </ol>
+
+    <h2 id="p1">1. Repositorio Git</h2>
+    <p>
+      Monorepo público con commits organizados por entregas del slice (scaffold, datos, write-path, lectura/UI, simulación, cierre).
+      La arquitectura fija bordes claros: escritura de telemetría en Go; lectura y agente en FastAPI; la UI no habla con Kafka ni con las bases
+      (<a href="../.cursor/decisiones/DEC-001-arquitectura-stack-runtime.html">DEC-001</a>).
+    </p>
+    <table>
+      <thead><tr><th>Ítem</th><th>Detalle</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>URL</td>
+          <td><a href="https://github.com/Udalber/reto-tecnico-fleet">https://github.com/Udalber/reto-tecnico-fleet</a></td>
+        </tr>
+        <tr>
+          <td>Branch</td>
+          <td><code>main</code></td>
+        </tr>
+        <tr>
+          <td>Historial</td>
+          <td>Mensajes orientados al cambio de producto/infra; trabajo guiado por PRD + specs + bitácora.</td>
+        </tr>
+        <tr>
+          <td>Secretos</td>
+          <td><code>.env</code> fuera de git; plantilla en <code>.env.example</code>.</td>
+        </tr>
+        <tr>
+          <td>Proceso SDD</td>
+          <td>PRD + <code>specs/</code> + bitácora + ciclos en <a href="../.cursor/decisiones/DEC-006-ciclos-agentes.html">DEC-006</a>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="p2">2. Documentación (README.md) e IaC</h2>
+    <p>
+      El <a href="../README.md">README raíz</a> documenta prerrequisitos, <code>docker compose</code>, URLs de demo,
+      smoke E2E, Monte Carlo, Metabase, k6 y mapa de rutas del monorepo.
+    </p>
+    <table>
+      <thead><tr><th>Documento / artefacto</th><th>Path</th></tr></thead>
+      <tbody>
+        <tr><td>README ejecución local</td><td><code>README.md</code></td></tr>
+        <tr><td>Compose (local-first)</td><td><code>infra/docker/docker-compose.yml</code> · <code>infra/docker/README.md</code></td></tr>
+        <tr><td>Smoke E2E</td><td><code>scripts/smoke-e2e.ps1</code> · <code>scripts/smoke-e2e.sh</code></td></tr>
+        <tr><td>Metabase KPIs</td><td><code>scripts/metabase-setup.ps1</code></td></tr>
+        <tr><td>Monte Carlo</td><td><code>apps/montecarlo/</code> · README de la app</td></tr>
+        <tr><td>k6 caos (solo Compose)</td><td><code>infra/k6/</code></td></tr>
+        <tr><td>IaC stub (sin apply de pago)</td><td><code>infra/terraform/</code></td></tr>
+        <tr><td>Arquitectura / entorno agéntico</td><td><code>.cursor/decisiones/DEC-001</code> … <code>DEC-006</code></td></tr>
+      </tbody>
+    </table>
+    <div class="card">
+      <strong>Levantar (resumen)</strong>
+      <pre style="margin:0.5rem 0 0; white-space:pre-wrap; font-size:0.85rem;">Copy-Item .env.example .env
+docker compose -f infra/docker/docker-compose.yml --env-file .env up -d --build
+.\scripts\metabase-setup.ps1
+.\scripts\smoke-e2e.ps1</pre>
+    </div>
+
+    <h2 id="p3">3. Auditoría de IA <span class="tag crit">Fundamental</span></h2>
+    <p>
+      Incluida también en el README. Detalle en
+      <a href="auditoria-ia/README.md"><code>docs/auditoria-ia/</code></a>.
+      Aquí los dos rechazos de enfoque que más definieron el proyecto: <strong>cómo partir el producto</strong> y
+      <strong>cómo cablear el stack</strong>.
+    </p>
+
+    <div class="card fund">
+      <h3>Caso 1 — Un solo PRD y “Go al centro” vs multi-PRD con datos primero</h3>
+      <p><strong>Qué propuso el IDE agéntico:</strong> abarcar el take-home con <strong>un único PRD</strong> y, al bajar a specs,
+        dar más peso al servicio en <strong>Go</strong> como si fuera el centro de lo que había que construir.</p>
+      <p><strong>Por qué no alcanzaba:</strong> el reto es un espectro amplio (varias capas y servicios: ingesta, bus, HOT,
+        analítico/BI, API de lectura/agente, web, móvil, simulación, carga). Un PRD monolítico aplana contratos y prioridades;
+        poner a Go como eje deja el <em>modelo de datos</em> y el ciclo de vida del evento como efecto secundario del código.</p>
+      <p><strong>Qué se decidió (criterio humano):</strong></p>
+      <ul>
+        <li>Dividir en los <strong>PRDs postulados</strong> por capa (<code>00</code> maestro + hijos <code>10</code>…<code>60</code>).</li>
+        <li>En una <strong>segunda iteración</strong>, agregar e insistir en el <strong>PRD de datos</strong> y convertirlo en el
+          <strong>foco del desarrollo</strong>: diccionario, contratos JSON, Cassandra HOT, Postgres/BI.</li>
+        <li>Go, workers y FastAPI implementan esos contratos; no los inventan ad hoc.</li>
+      </ul>
+      <p><strong>Evidencia:</strong>
+        <span class="path">docs/auditoria-ia/003-un-prd-vs-multi-prd-datos-primero.md</span> ·
+        <span class="path">PRD/10-DATOS.md</span> ·
+        <span class="path">specs/10-datos/</span> ·
+        <span class="path">DEC-003</span>.
+      </p>
+    </div>
+
+    <div class="card fund">
+      <h3>Caso 2 — Un topic + FastAPI ingest vs dos topics + Go + borde de lectura</h3>
+      <p><strong>Qué propuso el IDE agéntico:</strong> almacenar/eventuar en <strong>un solo topic</strong> Kafka, y usar
+        <strong>FastAPI</strong> como borde de escritura de la telemetría.</p>
+      <p><strong>Challenge:</strong> se discutieron en caliente los conceptos detrás del stack pedido (por qué HOT vs analítico,
+        por qué un bus delante de dos stores, bordes de escritura vs lectura). De ahí salió un cableado distinto.</p>
+      <p><strong>Qué se decidió (criterio humano):</strong></p>
+      <ul>
+        <li><strong>Dos topics</strong> (<code>HOT</code> + <code>ANALYTICS</code>) para alimentar dos fuentes: Cassandra
+          (última posición) y Postgres/Metabase (hechos BI ≈ Druid).</li>
+        <li><strong>Toda la ingesta en Go</strong>; FastAPI queda en lectura REST/SSE + LangChain.</li>
+        <li><strong>Capa entre React y Cassandra:</strong> el mapa en tiempo real y el agente no tocan DB/Kafka directo;
+          pasan por FastAPI.</li>
+        <li>Alimentación práctica del bus con un <strong>algoritmo Monte Carlo</strong> (además de móvil/k6), para demo y prueba
+          sin depender solo del emulador.</li>
+      </ul>
+      <p><strong>Evidencia:</strong>
+        <span class="path">docs/auditoria-ia/004-un-topic-fastapi-vs-dos-topics-go.md</span> ·
+        <span class="path">DEC-001</span> ·
+        <span class="path">apps/go-ingest/</span> ·
+        <span class="path">apps/api/</span> ·
+        <span class="path">apps/montecarlo/</span>.
+      </p>
+    </div>
+
+    <p class="meta" style="margin-top:0.5rem;">
+      Casos técnicos adicionales (validación lat/lon, kafka-init rpk): ver índice en
+      <a href="auditoria-ia/README.md">docs/auditoria-ia/</a>.
+    </p>
+
+    <h2 id="p4">4. Video de sustentación (5–10 min, YouTube no listado)</h2>
+    <p>
+      <a href="https://youtu.be/m0FRAjXivRI"><strong>https://youtu.be/m0FRAjXivRI</strong></a>
+    </p>
+    <div class="video-wrap">
+      <iframe
+        src="https://www.youtube.com/embed/m0FRAjXivRI"
+        title="Fleet RT — sustentación reto técnico"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    </div>
+
+    <h3>Contenido cubierto</h3>
+    <ul>
+      <li><strong>Arquitectura y demo funcional:</strong> slice vertical Compose — ping → Go → Kafka → Cassandra HOT +
+        Postgres/Metabase → FastAPI (REST/SSE + LangChain) → React; Monte Carlo alimentando el bus.</li>
+      <li><strong>Demostración de aceleración (~2 min entorno agéntico):</strong>
+        <ul>
+          <li>Rules / skills / agents en <code>.cursor/</code> (<a href="../.cursor/decisiones/DEC-002-entorno-trabajo-agentico.html">DEC-002</a>)</li>
+          <li>Orquestación implementer → reviewer → tester (<a href="../.cursor/decisiones/DEC-005-orquestacion-agentes.html">DEC-005</a>)</li>
+          <li>Bitácora + ciclos vivos (<a href="../.cursor/decisiones/BITACORA.html">BITACORA</a>,
+            <a href="../.cursor/decisiones/DEC-006-ciclos-agentes.html">DEC-006</a>)</li>
+          <li>Contrato del agente: <a href="../AGENTS.md">AGENTS.md</a></li>
+        </ul>
+      </li>
+    </ul>
+
+    <h2>Checklist de aceptación</h2>
+    <table>
+      <thead><tr><th>#</th><th>Entregable</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Repo Git + historial</td><td>Cumple</td></tr>
+        <tr><td>2</td><td>README + IaC</td><td>Cumple</td></tr>
+        <tr><td>3</td><td>Auditoría IA ≥2 casos (README + docs)</td><td>Cumple</td></tr>
+        <tr><td>4</td><td>Video no listado + arquitectura + 2 min agéntico</td><td>Cumple</td></tr>
+      </tbody>
+    </table>
+
+    <footer>
+      Documento de entrega del reto · Fleet RT monorepo ·
+      Abrir con <code>python -m http.server</code> desde <code>docs/</code> o al navegador como archivo local.
+    </footer>
+  </main>
+</body>
+</html>
